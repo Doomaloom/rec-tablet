@@ -52,7 +52,17 @@ export LD_LIBRARY_PATH="$runtime/lib:$runtime/lib/pulseaudio${LD_LIBRARY_PATH:+:
 export LIBGL_DRIVERS_PATH="$runtime/lib/dri"
 export GBM_BACKENDS_PATH="$runtime/lib/gbm"
 export __EGL_VENDOR_LIBRARY_FILENAMES="$runtime/egl/50_mesa.json"
-export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm}
+# The Pi runtime bundles EGL but lacks libGL for GLX.
+export SDL_VIDEO_X11_FORCE_EGL=${SDL_VIDEO_X11_FORCE_EGL:-1}
+if [[ -z ${SDL_VIDEODRIVER:-} ]]; then
+    if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
+        export SDL_VIDEODRIVER="wayland${DISPLAY:+,x11}"
+    elif [[ -n ${DISPLAY:-} ]]; then
+        export SDL_VIDEODRIVER=x11
+    else
+        export SDL_VIDEODRIVER=kmsdrm
+    fi
+fi
 
 case ${1-} in
     adapt-rosters|extract-curriculum) ;;

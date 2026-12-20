@@ -2,15 +2,17 @@
 
 Rec Tablet is an offline lesson companion for swim instructors. Its native Odin application uses a single 1024 × 600 landscape layout for the 10.1-inch touchscreen. The deployment target is a Raspberry Pi Zero 2 W running Raspberry Pi OS Lite with SDL2 KMSDRM and OpenGL ES 2.
 
-## Run on Raspberry Pi OS Lite
+## Run on Raspberry Pi OS
 
-From the repository root on the Pi's local console, run
+From the repository root in a Pi desktop terminal or on the local text console, run
 
 ```sh
 ./rec-tablet-pi
 ```
 
-This starts the app fullscreen on Raspberry Pi OS Lite Trixie with a configured KMS display and touch controller. The launcher selects the 32-bit (armhf) or 64-bit (arm64) build from the installed OS, including 32-bit systems with a 64-bit kernel. Both builds target the Cortex-A53 in the Pi Zero 2 W. Keep the `pi/` directory beside the launcher. The first run verifies and unpacks the bundled libraries into the user cache. Allow about 200 MiB of free space. Subsequent launches reuse the cache. Launch requires no package installation, build tools, administrator privileges or internet access. Instructor login still requires the sharing server.
+On the Raspberry Pi OS Trixie desktop the app opens fullscreen using Wayland or X11. On a text console without a desktop it uses KMSDRM directly. If a previous launch command set a video driver in your shell, run `unset SDL_VIDEODRIVER` to restore automatic selection.
+
+The launcher selects the 32-bit (armhf) or 64-bit (arm64) build from the installed OS, including 32-bit systems with a 64-bit kernel. Both builds target the Cortex-A53 in the Pi Zero 2 W. Keep the `pi/` directory beside the launcher. The first run verifies and unpacks the bundled libraries into the user cache. Allow about 200 MiB of free space. Subsequent launches reuse the cache. Launch requires no package installation, build tools, administrator privileges or internet access. Instructor login still requires the sharing server.
 
 ## Build and run on desktop
 

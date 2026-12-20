@@ -97,6 +97,7 @@
 | armhf-launch | complete | armhf_launch | pi-launcher | odin/packaging/test-pi-launcher | Pi OS user architecture selection |
 | armhf-fonts | complete | armhf_fonts | fonts | odin/platform/fonts/cache.odin | 32-bit text cache index |
 | armhf-build | complete | armhf_build | pi-runtime crossbuild | pi/armhf | ARM hard-float cross-build and offline libraries |
+| pi-display | complete | desktop_launch | armhf-launch armhf-build | rec-tablet-pi#SDL_VIDEODRIVER | Pi desktop and direct display selection |
 
 ## Findings
 
@@ -256,6 +257,7 @@
 | 1026 | armhf-build | af2f0fb+7e391350718f | test | pass | make test and vet, 88 Odin tests, 5 tracker tests and launcher selection tests. Both QEMU builds rendered identical login PNGs and passed CLI comparisons. ARM32 replay passed 15 steps over 3 sessions. Physical display and touch pending. |
 | 1029 | armhf-launch | af2f0fb+7e391350718f | test | pass | make test and vet, 88 Odin tests, 5 tracker tests and launcher selection tests. Both QEMU builds rendered identical login PNGs and passed CLI comparisons. ARM32 replay passed 15 steps over 3 sessions. Physical display and touch pending. |
 | 1032 | armhf-fonts | af2f0fb+7e391350718f | test | pass | make test and vet, 88 Odin tests, 5 tracker tests and launcher selection tests. Both QEMU builds rendered identical login PNGs and passed CLI comparisons. ARM32 replay passed 15 steps over 3 sessions. Physical display and touch pending. |
+| 1040 | pi-display | f9c17e4+cd3392c690ed | test | pass | Launcher tests and 8 emulated desktop launches passed. ARM32 and ARM64 across Wayland, Xwayland, both and missing Wayland socket fallback produced identical 1024 by 600 login PNGs. Physical Pi pending. |
 
 ## History (UTC)
 
@@ -1295,3 +1297,11 @@
 | 1032 | 2026-12-20 05:05:43 | armhf-fonts | check | test | root | codex | default | af2f0fb+7e391350718f | make test and vet, 88 Odin tests, 5 tracker tests and launcher selection tests. Both QEMU builds rendered identical login PNGs and passed CLI comparisons. ARM32 replay passed 15 steps over 3 sessions. Physical display and touch pending. |
 | 1033 | 2026-12-20 05:05:43 | armhf-fonts | move | integrated | root | codex | default | af2f0fb+7e391350718f | Verified both releases with Trixie manifest-based test libraries |
 | 1034 | 2026-12-20 05:05:43 | armhf-fonts | move | complete | root | codex | default | af2f0fb+7e391350718f | Independent review and verification complete |
+| 1035 | 2026-12-20 05:11:21 | pi-display | move | ready | desktop_launch | gpt-6.3-astra | low | f9c17e4+worktree | Work assigned |
+| 1036 | 2026-12-20 05:11:21 | pi-display | move | implementing | desktop_launch | gpt-6.3-astra | low | f9c17e4+worktree | Select Wayland or X11 inside Pi desktop and KMSDRM on console |
+| 1037 | 2026-12-20 05:11:21 | pi-display | move | reviewing | desktop_launch | gpt-6.3-astra | low | f9c17e4+worktree | Added desktop and explicit override cases. Force EGL by default on X11 after reproducing missing libGL |
+| 1038 | 2026-12-20 05:11:48 | pi-display | move | adjudicating | desktop_review | gpt-6.3-astra | max | f9c17e4+worktree | Review finished, 0 findings |
+| 1039 | 2026-12-20 05:12:02 | pi-display | move | verifying | desktop_decision | gpt-6.3-astra | max | f9c17e4+worktree | Desktop, console and override tests verified independently |
+| 1040 | 2026-12-20 05:12:02 | pi-display | check | test | root | codex | default | f9c17e4+cd3392c690ed | Launcher tests and 8 emulated desktop launches passed. ARM32 and ARM64 across Wayland, Xwayland, both and missing Wayland socket fallback produced identical 1024 by 600 login PNGs. Physical Pi pending. |
+| 1041 | 2026-12-20 05:12:02 | pi-display | move | integrated | root | codex | default | f9c17e4+cd3392c690ed | Verified using both shipped runtimes and emulated binaries |
+| 1042 | 2026-12-20 05:12:02 | pi-display | move | complete | root | codex | default | f9c17e4+cd3392c690ed | Display fix reviewed and verified |

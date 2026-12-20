@@ -7,6 +7,7 @@ cp "$(dirname -- "$0")/../../rec-tablet-pi" "$root/"
 cd "$root"
 mkdir -p bin pi/armhf
 export PATH="$root/bin:$PATH" XDG_CACHE_HOME="$root/cache"
+unset WAYLAND_DISPLAY DISPLAY SDL_VIDEODRIVER SDL_VIDEO_X11_FORCE_EGL
 for tool in dpkg uname getconf; do
     printf '#!/bin/bash\necho "${%s:?}"\n' "$tool" > "bin/$tool"
     chmod +x "bin/$tool"
@@ -24,7 +25,7 @@ for bundle in pi pi/armhf; do
 set -eu
 platform=$(cat "${LD_LIBRARY_PATH%%:*}/../platform")
 [[ $0 == "$PWD/$platform/rec-tablet" ]]
-printf '%s %s\n' "$(dirname "$0")" "$*"
+printf '%s %s %s %s\n' "$(dirname "$0")" "$SDL_VIDEODRIVER" "$SDL_VIDEO_X11_FORCE_EGL" "$*"
 APP
         chmod +x rec-tablet
     )
@@ -33,7 +34,7 @@ done
 check() {
     local actual
     actual=$(dpkg="$1" uname="$2" getconf="$3" ./rec-tablet-pi --smoke-test)
-    [[ $actual == "$root/$4 --fullscreen --smoke-test" ]]
+    [[ $actual == "$root/$4 ${5:-kmsdrm} ${6:-1} --fullscreen --smoke-test" ]]
 }
 
 if dpkg=amd64 ./rec-tablet-pi 2>error; then exit 1; fi
@@ -44,4 +45,9 @@ check arm64 aarch64 64 pi
 check '' aarch64 32 pi/armhf
 check '' armv7l 32 pi/armhf
 check '' aarch64 64 pi
+WAYLAND_DISPLAY=wayland-0 check arm64 aarch64 64 pi wayland
+DISPLAY=:0 check armhf aarch64 32 pi/armhf x11
+DISPLAY=:0 SDL_VIDEO_X11_FORCE_EGL=0 check arm64 aarch64 64 pi x11 0
+WAYLAND_DISPLAY=wayland-0 DISPLAY=:0 SDL_VIDEODRIVER='' check arm64 aarch64 64 pi wayland,x11
+WAYLAND_DISPLAY=wayland-0 DISPLAY=:0 SDL_VIDEODRIVER=x11 check arm64 aarch64 64 pi x11
 echo 'Pi launcher checks passed'

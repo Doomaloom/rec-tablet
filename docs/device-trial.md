@@ -2,13 +2,17 @@
 
 ## Raspberry Pi Zero 2 W
 
-Use Raspberry Pi OS Lite Trixie **32-bit or 64-bit** and a landscape 1024 × 600
+Use Raspberry Pi OS Trixie **32-bit or 64-bit** (Desktop or Lite) and a landscape 1024 × 600
 touchscreen. Configure the panel and its touch controller according to the
 panel vendor's instructions. Enable full VC4 KMS and check that the connected
 display advertises 1024 × 600 as its preferred mode. The app uses SDL2
 KMSDRM, EGL and OpenGL ES 2 directly from the local console.
 
-From the repository root on the Pi's local console, run `./rec-tablet-pi`.
+From the repository root in a desktop terminal or on the local text console,
+run `./rec-tablet-pi`. A terminal inside the desktop uses Wayland or X11.
+For direct KMSDRM testing, use a local console with no compositor running.
+If you see “kmsdrm not available” on the desktop, check that you have the
+latest launcher and run `unset SDL_VIDEODRIVER` before retrying.
 The launcher chooses the build that matches `dpkg --print-architecture` (armhf or arm64). To isolate test data,
 use `./rec-tablet-pi --database "$PWD/trial.sqlite3"`. Allow 200 MiB of free
 space for the first launch. The launcher unpacks the graphics runtime under

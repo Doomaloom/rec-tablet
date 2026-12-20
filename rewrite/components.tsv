@@ -92,3 +92,4 @@ pi-launcher	One command Pi launch	rec-tablet-pi	package
 armhf-launch	Pi OS user architecture selection	odin/packaging/test-pi-launcher	pi-launcher
 armhf-fonts	32-bit text cache index	odin/platform/fonts/cache.odin	fonts
 armhf-build	ARM hard-float cross-build and offline libraries	pi/armhf	pi-runtime crossbuild
+pi-display	Pi desktop and direct display selection	rec-tablet-pi#SDL_VIDEODRIVER	armhf-launch armhf-build
