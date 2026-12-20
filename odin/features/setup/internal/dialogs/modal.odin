@@ -25,8 +25,9 @@ draw :: proc(s: layout.Surface,mode: Mode,pressed: int) -> layout.Rect {
 	r:=regions(mode)
 	title,label:="Export Data","Save"
 	#partial switch mode {
-	case .Folder: title,label="Export Data","Choose folder"
+	case .Folder: title,label="Choose export folder","Choose folder"
 	case .Server: title="Share Server"
+	case .Filename: title="Name the export"
 	case .Replace: title,label="Replace export?","Replace"
 	}
 	modalshell.draw(s,r,title)

@@ -48,10 +48,10 @@ edit :: proc(i: ^Input, key: Key) {
 
 draw :: proc(s: layout.Surface, b: layout.Rect, i: ^Input, placeholder: string = "") {
 	active := i.focused && !i.disabled
-	design.panel(s, b, i.accent ? theme.White : theme.Background,
-		active ? theme.Blue : theme.Navy, theme.Control_Radius, 2)
+	design.panel(s, b, i.accent ? theme.Surface : theme.Background,
+		active ? theme.Focus : theme.Border, theme.Control_Radius, active ? 3 : 1)
 	v := value(i)
-	ink: u32 = theme.Navy
+	ink: u32 = theme.Ink
 	if i.disabled || v == "" { ink = theme.Muted }
 	prefix := fonts.measure(s.f, v[:i.cursor], 14)
 	if v == "" { v = placeholder }
@@ -59,6 +59,6 @@ draw :: proc(s: layout.Surface, b: layout.Rect, i: ^Input, placeholder: string =
 	y := b.y+(b.h-17)/2
 	gles.clip(s.r, b.x+8, b.y, b.w-16, b.h)
 	fonts.draw(s.f, v, x, y, 14, ink)
-	if active { gles.rect(s.r, x+prefix, y, 2, 17, 0, theme.Navy) }
+	if active { gles.rect(s.r, x+prefix, y, 2, 17, 0, theme.Focus) }
 	gles.unclip(s.r)
 }

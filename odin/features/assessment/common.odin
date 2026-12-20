@@ -34,10 +34,10 @@ split_title :: proc(s: ^nav.State,left,right: string) {
 }
 
 save_action :: proc(id,label: string,run: contracts.Action = save_all) -> contracts.Rail_Action {
-	return {id=id,label=label,run=run,icon=.Check,fill=theme.Green,ink=theme.White}
+	return {id=id,label=label,run=run,icon=.Check,fill=theme.Success,ink=theme.On_Action}
 }
 discard_action :: proc(id,label: string,run: contracts.Action = discard_all) -> contracts.Rail_Action {
-	return {id=id,label=label,run=run,icon=.Close,fill=theme.Red,ink=theme.White}
+	return {id=id,label=label,run=run,icon=.Close,fill=theme.Danger,ink=theme.On_Action}
 }
 
 save_rails :: proc(s: ^nav.State) {

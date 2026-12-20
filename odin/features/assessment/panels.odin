@@ -8,6 +8,10 @@ import "../../shared/ui/theme"
 import "../../shared/ui/text"
 
 View :: struct {
+	timed, live: bool,
+	heat_summary: ^Control,
+	heat_phase: Heat_Phase,
+	heat_rows: []Heat_Row,
 	c: ^Component,
 	items: [dynamic]^Control,
 	pressed: ^Control,
@@ -44,16 +48,17 @@ add :: proc(v: ^View,b: layout.Rect,label: string,action: Action,style := button
 draw :: proc(o: rawptr,s: layout.Surface) {
 	v := (^View)(o)
 	for item in v.items {
+		if v.timed && draw_timed(v,s,item) { continue }
 		style := item.style
 		if r := item.row; r != nil {
 			style.disabled,style.selected = r.disabled,r.selected
 			style.segments,style.checks = r.progress_segments,r.success_checks
 			style.progress_value,style.progress_total = r.progress_value,r.progress_total
-			if r.fill != 0 { style.fill,style.ink = r.fill,theme.White }
+			if r.fill != 0 { style.fill,style.ink,style.selectable = r.fill,theme.On_Action,false }
 		}
 		style.pressed = item == v.pressed
 		if item.action == .None && style.fill == 0 {
-			text.draw(s,item.box,item.label,{center=true,bold=true,size=max(22,style.size),ink=theme.Navy})
+			text.draw(s,item.box,item.label,{center=true,bold=true,size=max(22,style.size),ink=theme.Ink})
 		} else { button.draw(s,item.box,item.label,style) }
 	}
 }

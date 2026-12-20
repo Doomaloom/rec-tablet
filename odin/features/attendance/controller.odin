@@ -69,7 +69,7 @@ prepare :: proc(owner: rawptr,id: string) -> (nav.Edit,bool) {
 	c := (^Component)(owner)
 	row,ok := toggle(c,id)
 	if !ok { return {},false }
-	edit := nav.Edit{row=row,save=save,button={id=row.id,text=row.label,fill=row.fill,ink=theme.White}}
+	edit := nav.Edit{row=row,save=save,button={id=row.id,text=row.label,fill=row.fill,ink=theme.Ink}}
 	lesson := nav.frame(c.n).lesson
 	edit.size = len(id)+len(lesson)+3
 	if edit.size > len(edit.payload) { return {},false }

@@ -49,6 +49,6 @@ configure :: proc(s: ^contracts.State,person: domain.Enrollment,entries: []domai
 compose :: proc(owner: rawptr,surface: layout.Surface) {
 	s := &(^nav.Controller)(owner).state
 	b := contracts.body_rect(s)
-	card.draw(surface,b)
-	text.draw(surface,layout.inset(b,8),s.rows[0].label,{size=25,bold=true,minimum=18})
+	content := card.draw(surface,b)
+	text.draw(surface,content,s.rows[0].label,{size=22,bold=true,minimum=18})
 }

@@ -20,15 +20,15 @@ appearance :: proc(o: Options) -> button.Options {
 	case .Large: a.size = 16
 	}
 	switch o.variant {
-	case .Primary: a.fill = theme.Blue
-	case .Secondary: a.fill = theme.Navy
-	case .Danger: a.fill = theme.Red
+	case .Primary: a.fill = theme.Accent
+	case .Secondary: a.fill = theme.Action_Hover
+	case .Danger: a.fill = theme.Danger
 	case .Outline:
-		a.fill, a.ink, a.outlined = a.pressed ? theme.Background : 0xffffff00, theme.Navy, true
-		a.outline_ink = theme.alpha(theme.Navy,102)
+		a.fill, a.ink, a.outlined = a.pressed ? theme.Background : 0xffffff00, theme.Action_Hover, true
+		a.outline_ink = theme.Border
 	case .Selectable: a.selectable = true
 	case .Ghost:
-		a.fill, a.ink = a.pressed ? theme.Background : 0xffffff00, theme.Navy
+		a.fill, a.ink = a.pressed ? theme.Background : 0xffffff00, theme.Action_Hover
 	}
 	return a
 }

@@ -22,7 +22,7 @@ Lines :: struct {
 // Break at word boundaries first. A single oversized word may split at
 // a UTF-8 codepoint boundary. Each returned string borrows the input.
 fit :: proc(s: layout.Surface, b: layout.Rect, value: string, o: Options) -> Lines {
-	size := o.size > 0 ? o.size : 16
+	size := o.size > 0 ? o.size : theme.Body_Size
 	minimum := o.minimum > 0 ? min(size, o.minimum) : size
 	for {
 		lines := Lines{size = size, step = f32(size)*1.18}
@@ -86,7 +86,7 @@ previous :: proc(value: string, i: int) -> int {
 draw :: proc(s: layout.Surface, b: layout.Rect, value: string, o: Options) {
 	if len(value) == 0 || b.w <= 0 || b.h <= 0 { return }
 	lines := fit(s, b, value, o)
-	ink := o.ink != 0 ? o.ink : theme.Navy
+	ink := o.ink != 0 ? o.ink : theme.Ink
 	height := lines.step*f32(lines.count)
 	if height > b.h { gles.clip(s.r, b.x, b.y, b.w, b.h) }
 	defer if height > b.h { gles.unclip(s.r) }
@@ -114,6 +114,6 @@ angled :: proc(s: layout.Surface, b: layout.Rect, value: string, size: int, degr
 	prev := s.r.rotation
 	defer s.r.rotation = prev
 	gles.rotate(s.r, b.x+b.w/2, b.y+b.h/2, degrees*math.PI/180)
-	layout.panel(s, b, fill, border, 6, 1)
+	layout.panel(s, b, fill, border, theme.Card_Radius, 1)
 	draw(s, layout.inset(b, 3), value, {size=size, max_lines=2, ink=ink, bold=true, center=true})
 }

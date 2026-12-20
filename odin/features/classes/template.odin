@@ -58,7 +58,7 @@ overlay :: proc(owner: rawptr,s: layout.Surface) {
 	v := (^View)(owner)
 	r := regions(v)
 	reset := v.prompt!=""
-	modalshell.draw(s,r,reset ? "Delete Class Progress?" : "Confirm Log Out")
+	modalshell.draw(s,r,reset ? "Delete class progress?" : "Log out of this tablet?")
 	text.draw(s,r.body,v.prompt,{size=18,minimum=14})
 	actionbutton.draw(s,layout.cell(r.footer,0,2,1,8),"Cancel",{variant=.Outline,size=.Large,pressed=v.pressed==1})
 	actionbutton.draw(s,layout.cell(r.footer,1,2,1,8),reset ? "Delete progress" : "Log out",{variant=reset ? .Danger : .Primary,size=.Large,pressed=v.pressed==2})

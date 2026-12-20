@@ -7,6 +7,7 @@ import "../../shared/components/field"
 import "../../shared/components/textinput"
 import "../../shared/ui/layout"
 import "../../shared/ui/text"
+import "../../shared/ui/theme"
 import "filetransfer"
 import "internal/dialogs"
 
@@ -16,10 +17,10 @@ compose :: proc(owner: rawptr,s: layout.Surface) {
 	#partial switch v.mode {
 	case .Folder: filetransfer.draw(&v.picker,s,body,v.pressed-3)
 	case .Filename,.Server:
-		b:=field.draw(s,body,{label=v.mode==.Server ? "Server URL" : "File name",error=v.prompt})
+		b:=field.draw(s,body,{label=v.mode==.Server ? "Server URL" : "File name",helper=v.mode==.Server ? "Enter the address of your sharing server." : "The export will be saved as a JSON file.",error=v.prompt})
 		b.h=52
 		textinput.draw(s,b,&v.input)
-	case .Replace: text.draw(s,body,v.prompt,{size=18,minimum=14})
+	case .Replace: text.draw(s,body,v.prompt,{size=18,minimum=14,max_lines=4,ink=theme.Danger,bold=true})
 	}
 }
 

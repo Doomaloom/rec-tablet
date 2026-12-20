@@ -13,10 +13,10 @@ compose :: proc(p: ^geometry.Plan, s: ^contracts.State) {
 		}
 		return
 	}
-	up := geometry.rail_control({id="up",icon=icons.Previous},nil,geometry.rail(0,2,true),true)
+	up := geometry.rail_control({id="up",icon=icons.Previous},nil,geometry.rail(0,2,true))
 	up.kind,up.style.disabled = .Previous,s.page <= 0
 	geometry.add(p,up)
-	down := geometry.rail_control({id="down",icon=icons.Next},nil,geometry.rail(1,2,true),true)
+	down := geometry.rail_control({id="down",icon=icons.Next},nil,geometry.rail(1,2,true))
 	down.kind,down.style.disabled = .Next,s.page+1 >= s.page_count
 	geometry.add(p,down)
 }
@@ -24,6 +24,6 @@ compose :: proc(p: ^geometry.Plan, s: ^contracts.State) {
 draw :: proc(surface: layout.Surface, s: ^contracts.State) {
 	if !contracts.has_track(s) { return }
 	bar,thumb := geometry.track(s)
-	layout.panel(surface,bar,theme.Background,theme.Muted,6,1)
-	layout.panel(surface,thumb,theme.Blue,theme.Navy,6,1)
+	layout.panel(surface,bar,theme.Surface,theme.Line,6,1)
+	layout.panel(surface,thumb,theme.Accent,0,6,0)
 }

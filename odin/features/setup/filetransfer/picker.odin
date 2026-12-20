@@ -7,6 +7,7 @@ import "core:strings"
 import "../../../shared/ui/layout"
 import "../../../shared/ui/button"
 import "../../../shared/ui/text"
+import "../../../shared/ui/theme"
 
 Picker :: struct {
 	folder: string,
@@ -72,9 +73,14 @@ enabled :: proc(p: ^Picker,index: int) -> bool {
 }
 
 draw :: proc(p: ^Picker,s: layout.Surface,b: layout.Rect,pressed: int) {
-	text.draw(s,{b.x,b.y,b.w,40},p.folder,{size=18,minimum=13,max_lines=2})
+	path := layout.Rect{b.x,b.y,b.w,40}
+	layout.panel(s,path,theme.Wash,0,theme.Control_Radius,0)
+	text.draw(s,{b.x+8,b.y,b.w-16,40},p.folder,{size=17,minimum=13,max_lines=2,ink=theme.Ink,bold=true})
+	if len(p.dirs)==0 {
+		text.draw(s,{b.x,b.y+92,b.w,b.h-92},"No subfolders",{size=18,ink=theme.Muted,center=true})
+	}
 	for label,i in ([3]string{"Parent folder","Previous","Next"}) {
-		button.draw(s,bounds(b,i),label,{size=18,disabled=!enabled(p,i),pressed=pressed==i})
+		button.draw(s,bounds(b,i),label,{size=18,fill=theme.Surface,ink=theme.Accent,outlined=true,outline_ink=theme.Border,disabled=!enabled(p,i),pressed=pressed==i})
 	}
 	for i in 0..<Page_Size {
 		if !enabled(p,i+3) { break }

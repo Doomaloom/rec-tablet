@@ -21,22 +21,35 @@ Style :: struct { fill, ink, stroke: u32, border: f32 }
 
 style :: proc(o: Options) -> Style {
 	a := Style{fill=o.fill, ink=o.ink}
-	if a.fill == 0 { a.fill = theme.Blue }
-	if a.ink == 0 { a.ink = theme.White }
-	if o.selected || o.outlined { a.stroke, a.border = theme.Navy, 2 }
+	if a.fill == 0 { a.fill = theme.Accent }
+	if a.ink == 0 { a.ink = theme.On_Action }
+	if o.selected || o.outlined { a.stroke, a.border = theme.Action_Hover, 2 }
 	if o.outlined && o.outline_ink != 0 { a.stroke, a.border = o.outline_ink, 1 }
 	if o.selectable {
-		a = {theme.White, theme.Navy, theme.alpha(theme.Navy, 51), 1}
-		if o.selected { a = {theme.Navy, theme.White, theme.Navy, 1} }
+		a = {theme.Background, theme.Action_Hover, theme.Line, 1}
+		if o.selected { a = {theme.Action_Hover, theme.On_Action, theme.Action_Hover, 1} }
 	}
-	if o.pressed { a.fill = theme.opacity(a.fill, 225) }
-	if o.focused { a.stroke, a.border = theme.Blue, 3 }
+	if o.pressed && !o.disabled {
+		switch a.fill {
+		case theme.Accent: a.fill = theme.Action_Hover
+		case theme.Action_Hover: a.fill = theme.Accent
+		case theme.Danger: a.fill = theme.Danger_Hover
+		case theme.Rail_Item, theme.Rail: a.fill = theme.Rail_Hover
+		case theme.Background, theme.Surface:
+			a.fill = theme.Wash
+			if o.selectable { a.stroke = theme.Action_Hover }
+		case: a.fill = theme.opacity(a.fill, 225)
+		}
+	}
+	if o.focused { a.stroke, a.border = theme.Focus, 3 }
 	if o.disabled {
 		if o.disabled_opacity != 0 {
 			a.fill = theme.opacity(a.fill, o.disabled_opacity)
 			a.ink = theme.opacity(a.ink, o.disabled_opacity)
+		} else if a.fill == theme.Rail_Item {
+			a = {theme.Rail, theme.alpha(theme.Rail_Text,153), 0, 0}
 		} else {
-			a = {theme.alpha(theme.Navy,25), theme.alpha(theme.Navy,153), 0, 0}
+			a = {theme.Wash, theme.Muted, 0, 0}
 		}
 	}
 	return a
@@ -44,31 +57,43 @@ style :: proc(o: Options) -> Style {
 
 draw :: proc(s: layout.Surface, b: layout.Rect, label: string, o: Options) {
 	a := style(o)
-	layout.panel(s, b, a.fill, a.stroke, theme.Control_Radius, a.border)
+	radius: f32 = o.selectable ? theme.Card_Radius : theme.Control_Radius
+	layout.panel(s, b, a.fill, a.stroke, radius, a.border)
 	if o.icon != .None {
 		icon(s, b, o.icon, a.ink)
 		return
 	}
-	h := max(1, b.h-4)
-	if o.selectable { h = min(6, h) }
-	y := b.y+b.h-2-h
-	if o.progress_total > 0 {
-		width := b.w*f32(clamp(o.progress_value,0,o.progress_total))/f32(o.progress_total)
-		gles.rect(s.r, b.x, y, width, h, theme.Control_Radius, theme.Green)
-	} else {
-		for i in 0..<clamp(o.segments,0,3) {
-			part := layout.cell({b.x+2,y,b.w-4,h}, i, 3, 1, 2)
-			gles.rect(s.r, part.x, y, part.w, h, theme.Control_Radius, theme.Green)
+	rail_label := b.w == layout.Rail_Width && label != ""
+	pad: f32 = rail_label ? 2 : 8
+	body := layout.Rect{b.x+pad, b.y+4, b.w-2*pad, b.h-8}
+	mark: u32 = theme.Success
+	if a.ink == theme.On_Action { mark = theme.On_Action }
+	if o.disabled { mark = a.ink }
+	// Keep progress below the label, including on compact assessment tiles.
+	if o.progress_total > 0 || o.segments > 0 {
+		h := min(5, b.h/8)
+		track := layout.Rect{b.x+5, b.y+b.h-h-4, max(0,b.w-10), h}
+		body.h -= h+2
+		if o.progress_total > 0 {
+			width := track.w*f32(clamp(o.progress_value,0,o.progress_total))/f32(o.progress_total)
+			gles.rect(s.r, track.x, track.y, track.w, h, h/2, theme.opacity(mark,60))
+			gles.rect(s.r, track.x, track.y, width, h, h/2, mark)
+		} else {
+			for i in 0..<3 {
+				part := layout.cell(track, i, 3, 1, 2)
+				color := i < o.segments ? mark : theme.opacity(mark,60)
+				gles.rect(s.r, part.x, track.y, part.w, h, h/2, color)
+			}
 		}
 	}
-	body := layout.Rect{b.x+8, b.y+4, b.w-16, b.h-8}
 	for _ in 0..<clamp(o.checks,0,3) {
-		color: u32 = o.selected && !o.disabled ? theme.White : theme.Green
-		icon(s, {body.x+body.w-22,b.y,22,b.h}, .Check, color)
+		icon(s, {body.x+body.w-22,body.y,22,body.h}, .Check, mark)
 		body.w -= 25
 	}
+	size := o.size > 0 ? o.size : 22
+	if rail_label { size = min(size,12) }
 	text.draw(s, body, label, {
-		size=o.size > 0 ? o.size : 22, minimum=o.minimum,
+		size=size, minimum=o.minimum,
 		max_lines=o.max_lines == 0 ? 2 : o.max_lines,
 		ink=a.ink, center=!o.selectable, bold=true,
 	})

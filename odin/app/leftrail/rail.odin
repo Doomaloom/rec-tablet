@@ -16,11 +16,11 @@ compose :: proc(p: ^geometry.Plan, s: ^contracts.State, host: contracts.Presente
 	home := contracts.Rail_Action{id="home",icon=.Home,run=host.home}
 	owner := host.owner
 	if s.home_rail_action != nil { home,owner = s.home_rail_action^,s.owner }
-	geometry.add(p,geometry.rail_control(home,owner,geometry.rail(count-1,count,false),true))
+	geometry.add(p,geometry.rail_control(home,owner,geometry.rail(count-1,count,false)))
 	if count == 2 {
 		back := contracts.Rail_Action{id="back",icon=icons.Back,run=host.back}
 		owner = host.owner
 		if s.back_rail_action != nil { back,owner = s.back_rail_action^,s.owner }
-		geometry.add(p,geometry.rail_control(back,owner,geometry.rail(0,2,false),true))
+		geometry.add(p,geometry.rail_control(back,owner,geometry.rail(0,2,false)))
 	}
 }

@@ -1,6 +1,5 @@
 package login
 
-import "core:math"
 import "../../platform/sdl"
 import "../../shared/ui/layout"
 import "../../shared/ui/theme"
@@ -123,30 +122,36 @@ handle :: proc(c: ^Component, event: sdl.Event, now: u64) {
 compose :: proc(owner: rawptr, s: layout.Surface) {
 	c := cast(^Component)owner
 	if c.settings {
-		button.draw(s,bounds(.Server),"Configure Share Server",{pressed=c.pressed==.Server})
+		b := bounds(.Server)
+		button.draw(s,b,"",{fill=theme.Surface,outlined=true,outline_ink=theme.Line,pressed=c.pressed==.Server})
+		text.draw(s,{b.x+24,b.y+50,b.w-80,40},"Configure Share Server",{size=24,bold=true,ink=theme.Accent})
+		text.draw(s,{b.x+24,b.y+90,b.w-80,32},"Set the server address for instructor login.",{size=17,ink=theme.Muted})
+		button.icon(s,{b.x+b.w-56,b.y,40,b.h},.Next,theme.Accent)
 	} else {
+		design.panel(s,{240,8,544,536},theme.Surface,theme.Line,theme.Card_Radius,1)
+		design.panel(s,{252,18,520,42},theme.Rail,0,theme.Control_Radius,0)
+		text.draw(s,{266,18,152,42},"Rec Tablet",{size=21,bold=true,ink=theme.Rail_Text})
+		text.draw(s,{422,18,336,42},"Enter your 6-digit instructor code",{size=18,center=true,ink=theme.Rail_Text})
 		for i in 0..<6 {
 			b := layout.cell(bounds(.None),i,6,1,8)
-			// Fyne centers its 2 px stroke on the rectangle boundary.
-			design.panel(s,layout.inset(b,-1),theme.White,theme.Blue,9,2)
+			active := i == c.length
+			design.panel(s,b,active ? theme.Wash : theme.Background,active ? theme.Focus : theme.Line,
+				theme.Control_Radius,active ? 3 : 1)
 			if i < c.length { text.draw(s,b,string(c.code[i:i+1]),{size=30,center=true,bold=true}) }
 		}
 		for label,i in labels {
 			id := Control(i+1)
-			o := button.Options{size=26,disabled=c.busy,pressed=c.pressed==id}
-			if id == .Clear || id == .Delete { o.fill,o.ink,o.size=theme.White,theme.Navy,18 }
+			o := button.Options{size=28,fill=theme.Surface,ink=theme.Ink,outlined=true,outline_ink=theme.Border,disabled=c.busy,pressed=c.pressed==id}
+			if id == .Clear || id == .Delete { o.fill,o.ink,o.size=theme.Background,theme.Accent,18 }
 			if id == .Delete { o.icon = .Backspace }
-			// Match the reference painter's independent pixel rounding.
-			b := bounds(id)
-			b.x, b.w = math.round(b.x), math.round(b.w)
-			button.draw(s,b,label,o)
+			button.draw(s,bounds(id),label,o)
 		}
 		button.draw(s,bounds(.Submit),c.busy ? "Logging in…" : "Log in",
-			{size=22,fill=theme.Navy,disabled=c.busy || c.length!=6,pressed=c.pressed==.Submit})
+			{size=22,fill=theme.Accent,disabled=c.busy || c.length!=6,pressed=c.pressed==.Submit})
 	}
 	left: f32 = c.settings ? 60 : 4
 	text.draw(s,{left,536,964-left,60},string(c.notice[:c.notice_len]),
-		{size=16,minimum=14,center=true,max_lines=3,ink=c.error ? theme.Red : theme.Navy})
+		{size=16,minimum=14,center=true,max_lines=3,ink=c.error ? theme.Danger : theme.Muted})
 	if c.modal {
 		r := modal_regions()
 		modalshell.draw(s,r,"Share Server")
@@ -161,10 +166,11 @@ compose :: proc(owner: rawptr, s: layout.Surface) {
 // Standalone chrome for preview hosts without a persistent application shell.
 draw :: proc(c: ^Component, s: layout.Surface) {
 	if c.settings {
-		button.draw(s,bounds(.Back),"",{icon=.Back,fill=theme.alpha(theme.Navy,25),ink=theme.Blue,pressed=c.pressed==.Back})
-		button.draw(s,bounds(.Home),"",{icon=.Home,fill=theme.alpha(theme.Navy,25),ink=theme.Blue,pressed=c.pressed==.Home})
+		layout.panel(s,{0,0,layout.Content_Inset-layout.Gap/2,theme.Height},theme.Rail,0,0,0)
+		button.draw(s,bounds(.Back),"",{icon=.Back,fill=theme.Rail_Item,ink=theme.Rail_Text,pressed=c.pressed==.Back})
+		button.draw(s,bounds(.Home),"",{icon=.Home,fill=theme.Rail_Item,ink=theme.Rail_Text,pressed=c.pressed==.Home})
 		title := layout.Rect{60,4,904,44}
-		design.panel(s,title,theme.White,0,theme.Card_Radius,0)
+		design.panel(s,title,theme.Surface,theme.Line,theme.Card_Radius,1)
 		text.draw(s,title,"Device Setup",{size=25,bold=true,center=true})
 	}
 	compose(c,s)

@@ -38,6 +38,8 @@ The first build downloads and verifies the [pinned compiler](rewrite/toolchain.m
 | `make pi-bundle-armhf` | Refresh the 32-bit Pi executable and offline runtime using Clang |
 | `make odin-pi-probe` | Direct display and touch probe at `dist/odin/probe-arm64` |
 
+`make test` runs the timed heat regression without writing screenshots. To save eight PPM images of setup, swimmer selection, ready, running and paused heats, on-time and late finishes, and pagination under `dist/replay/timed/`, run `make odin-integration` followed by `SDL_VIDEODRIVER=offscreen dist/odin/integration --timed-capture`.
+
 The [Pi build guide](rewrite/arm64.md) lists cross-linker and sysroot requirements. Follow the [device trial](docs/device-trial.md) to test the physical display, touch controller and local database. [Remote QA](docs/iphone-qa.md) runs the desktop app on an isolated X server.
 
 ## Instructor workflow

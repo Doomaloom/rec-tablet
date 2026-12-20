@@ -262,21 +262,19 @@ selection_screen :: proc(v: ^View,s: ^nav.State) {
 		r.selected = number==g.number
 		r.disabled = !r.selected && (number!=0 || g.count>=g.capacity)
 		if r.selected {
-			r.fill = theme.Green
-			append(&members,nav.Row{id=p.id,label=p.name,selected=true,fill=theme.Green})
+			append(&members,nav.Row{id=p.id,label=p.name,selected=true})
 		}
 	}
 	all_rows(s,rows)
 	groups := make([]nav.Row,len(m.groups))
 	for other,i in m.groups {
 		groups[i] = {label=fmt.aprintf("Group %d · %d/%d",other.number,other.count,other.capacity),selected=i==m.active}
-		if i==m.active { groups[i].fill = theme.Green }
 	}
 	left,right := split(contracts.body_rect(s),0.45)
 	h := (left.h-layout.Gap)*0.47
 	grid(v,{left.x,left.y,left.w,h},groups,1,2,&m.group_page,.Group)
 	grid(v,{left.x,left.y+h+4,left.w,left.h-h-4},members[:],1,3,&m.member_page,.Select)
-	grid(v,right,rows,2,5,&v.c.roster_page,.Select)
+	grid(v,right,rows,2,5,&v.c.roster_page,.Select,max_lines=3)
 }
 
 group_screen :: proc(v: ^View,s: ^nav.State) -> string {
@@ -314,12 +312,12 @@ group_screen :: proc(v: ^View,s: ^nav.State) -> string {
 		status := "Unmarked"
 		if r.status=="successful" { status = "Passed" }
 		if r.status=="not_yet" { status = fmt.aprintf("Incomplete · %d/%d passed",r.progress_value,len(m.k.subskills)) }
-		add(v,box,fmt.aprintf("%s · %s",r.label,status),.None,{fill=theme.alpha(theme.Navy,25),ink=theme.Navy,size=20})
+		add(v,box,fmt.aprintf("%s · %s",r.label,status),.None,{fill=theme.Surface,ink=theme.Ink,outlined=true,outline_ink=theme.Line,size=20})
 		for j in 0..<2 {
-			color: u32 = j==0 ? theme.Green : theme.Red
+			color: u32 = j==0 ? theme.Success : theme.Danger
 			selected := r.status==(j==0 ? "successful" : "not_yet")
 			action := add(v,{box.x+box.w+4+f32(j)*(w+4),box.y,w,box.h},"",j==0 ? .Pass : .Edit,
-				{icon=j==0 ? .Check : .Close,outlined=true,fill=selected ? color : theme.White,ink=selected ? theme.White : color})
+				{icon=j==0 ? .Check : .Close,outlined=true,outline_ink=color,fill=selected ? color : theme.Surface,ink=selected ? theme.On_Action : color})
 			action.row = &r
 		}
 	}

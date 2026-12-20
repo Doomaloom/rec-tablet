@@ -84,7 +84,7 @@ class_screen :: proc(v: ^View,s: ^nav.State) -> string {
 	b.x = layout.Content_Inset
 	_,right := split(b,s.header_start_fraction)
 	left := layout.Rect{layout.Outer_Margin,layout.Outer_Margin,right.x-layout.Outer_Margin-layout.Gap,b.y+b.h-layout.Outer_Margin}
-	grid(v,left,rows,1,12,&c.roster_page,.Person,true)
+	grid(v,left,rows,1,12,&c.roster_page,.Person,gap=len(rows)>12 ? 1 : layout.Gap)
 	checklist(v,s,right,k,answers,true)
 	return ""
 }

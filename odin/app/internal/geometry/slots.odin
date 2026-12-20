@@ -32,11 +32,11 @@ rail :: proc(index, count: int, right: bool) -> layout.Rect {
 	return layout.cell({x,layout.Outer_Margin,layout.Rail_Width,theme.Height-2*layout.Outer_Margin},index,1,count)
 }
 
-rail_control :: proc(a: contracts.Rail_Action, owner: rawptr, b: layout.Rect, nav := false) -> Control {
+rail_control :: proc(a: contracts.Rail_Action, owner: rawptr, b: layout.Rect) -> Control {
 	fill := a.fill
-	if fill == 0 { fill = nav ? theme.alpha(theme.Navy,25) : theme.Background }
+	if fill == 0 { fill = theme.Rail_Item }
 	return {box=b, label=a.label, id=a.id, run=a.run, owner=owner,
-	        style={fill=fill, ink=a.ink == 0 ? theme.Blue : a.ink, icon=a.icon,
+	        style={fill=fill, ink=a.ink == 0 ? theme.Rail_Text : a.ink, icon=a.icon,
 	               size=a.font_size > 0 ? a.font_size : 32, minimum=12}}
 }
 

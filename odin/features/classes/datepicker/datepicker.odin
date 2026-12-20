@@ -6,6 +6,7 @@ import dt "core:time/datetime"
 import "../../../contracts"
 import "../../../platform/sdl"
 import "../../../shared/ui/button"
+import "../../../shared/components/card"
 import "../../../shared/ui/layout"
 import "../../../shared/ui/text"
 import "../../../shared/ui/theme"
@@ -73,13 +74,24 @@ bounds :: proc(c: ^Component,index: int) -> layout.Rect {
 compose :: proc(owner: rawptr,s: layout.Surface) {
 	c := (^Component)(owner)
 	b := c.body
-	button.draw(s,bounds(c,-1),"‹",{pressed=c.pressed == -1})
-	button.draw(s,bounds(c,-2),"›",{pressed=c.pressed == -2})
+	card.draw(s,b)
+	button.draw(s,bounds(c,-1),"",{icon=.Back,pressed=c.pressed == -1})
+	button.draw(s,bounds(c,-2),"",{icon=.Next,pressed=c.pressed == -2})
 	text.draw(s,{b.x+92,b.y,b.w-184,48},c.title,{bold=true,center=true,size=24})
+	layout.panel(s,{b.x+2,b.y+52,b.w-4,bounds(c,0).h},theme.Wash,0,0,0)
 	for item,i in c.items {
+		if item.label=="" { continue }
 		r := bounds(c,i)
-		if i<7 { layout.panel(s,layout.inset(r,-1),0,theme.Navy,16,2) }
-		button.draw(s,r,item.label,{disabled=item.disabled,selected=item.selected,pressed=i>0 && c.pressed==i})
+		if i<7 {
+			text.draw(s,r,item.label,{size=19,center=true,bold=true,ink=theme.Selected_Text})
+		} else if item.disabled {
+			text.draw(s,r,item.label,{size=20,center=true,ink=theme.Muted})
+		} else {
+			fill,ink := u32(theme.Background),u32(theme.Accent)
+			if item.selected { fill,ink = theme.Accent,theme.On_Action }
+			button.draw(s,layout.inset(r,4),item.label,{fill=fill,ink=ink,outlined=true,
+				outline_ink=theme.Accent,pressed=c.pressed==i,size=22})
+		}
 	}
 }
 

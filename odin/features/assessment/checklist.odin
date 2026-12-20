@@ -17,8 +17,7 @@ checklist :: proc(v: ^View,s: ^nav.State,b: layout.Rect,k: ^curriculum.Skill,ans
 		row := &rows[i]
 		row^ = {id=sub.id,label=sub.text,status=answers[sub.id]}
 		style_mark(row)
-		item := add(v,layout.cell(b,i,cols,count),row.label,.Select,{size=20,minimum=14,max_lines=-1})
-		if !class { item.style.fill,item.style.ink = theme.alpha(theme.Navy,25),theme.Navy }
+		item := add(v,layout.cell(b,i,cols,count),row.label,.Select,{size=20,minimum=14,max_lines=-1,fill=theme.Surface,ink=theme.Ink,outlined=true,outline_ink=theme.Border})
 		item.row = row
 	}
 }
@@ -26,8 +25,8 @@ checklist :: proc(v: ^View,s: ^nav.State,b: layout.Rect,k: ^curriculum.Skill,ans
 style_mark :: proc(r: ^nav.Row) {
 	r.selected = r.status == "successful"
 	r.fill = 0
-	if r.selected { r.fill = theme.Green }
-	else if r.status == "not_yet" { r.fill = theme.Amber }
+	if r.selected { r.fill = theme.Success }
+	else if r.status == "not_yet" { r.fill = theme.Warning }
 }
 
 current_attempt :: proc(c: ^Component) -> string {

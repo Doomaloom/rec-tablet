@@ -8,6 +8,7 @@ import "../shared/ui/button"
 import "../shared/ui/theme"
 import "../shared/components/textinput"
 import "internal/geometry"
+import "background"
 import "content"
 import "footer"
 import "header"
@@ -71,7 +72,7 @@ render :: proc(owner: rawptr) {
 	footer.compose(p,&s,v.host)
 	if s.notice != "" {
 		geometry.add(p,{box={60,544,690,52},kind=.Dismiss,label=s.notice,
-		                style={size=18,minimum=12,fill=s.error ? theme.Red : theme.Navy}})
+		                style={size=18,minimum=12,fill=s.error ? theme.Danger : theme.Ink}})
 	}
 	if s.bind_title != nil { s.bind_title(s.owner,set_title,v) }
 }
@@ -98,13 +99,22 @@ update :: proc(owner: rawptr, patch: contracts.Button_Update) {
 draw :: proc(v: ^View, surface: layout.Surface) {
 	if v.closed { return }
 	v.dirty = false
+	background.draw_rails(surface,&v.state)
 	rightrail.draw(surface,&v.state)
 	header.draw(surface,&v.state)
+	row_index := 0
 	for item,i in v.plan.items[:v.plan.count] {
 		if item.kind == .Dismiss { continue }
-		if item.kind == .Title && item.hold == nil { header.draw_title(surface,item); continue }
+		if item.kind == .Title { header.draw_title(surface,item,item.hold != nil && i == v.pressed); continue }
 		style := item.style
 		style.pressed = i == v.pressed
+		if item.kind == .Row && v.state.draw_row != nil {
+			v.state.draw_row(surface,item.box,v.state.rows[row_index],style.pressed)
+			row_index += 1
+			continue
+		}
+		// Live edits can add or clear a status colour without rebuilding the plan.
+		if item.kind == .Row && style.fill == 0 { style.selectable = true }
 		button.draw(surface,item.box,item.label,style)
 	}
 	content.draw(surface,&v.state)

@@ -66,6 +66,7 @@ State :: struct {
 	hide_left_rail: bool,
 	split_header: ^Split_Header,
 	fit_header, hide_header, hide_footer: bool,
+	draw_row: proc(s: layout.Surface, box: layout.Rect, row: Row, pressed: bool),
 	compose_body, compose_overlay: proc(owner: rawptr, s: layout.Surface),
 	handle_body: proc(owner: rawptr, e: sdl.Event, now: u64) -> bool,
 	tick_body: proc(owner: rawptr, now: u64) -> bool,

@@ -24,9 +24,10 @@ compose :: proc(owner: rawptr,s: layout.Surface) {
 	if v.right.w==0 { return }
 	b := v.details
 	measure_details(v,s.f)
-	gles.clip(s.r,b.x,b.y,b.w,b.h)
+	layout.panel(s,b,theme.Surface,theme.Line,theme.Card_Radius,1)
+	gles.clip(s.r,b.x+1,b.y+1,b.w-2,b.h-2)
 	for line in visible_lines(v) {
-		fonts.draw(s.f,line.value,b.x+12,b.y+line.y-v.scroll+1,20,theme.Navy,line.bold)
+		fonts.draw(s.f,line.value,b.x+12,b.y+line.y-v.scroll+1,20,line.bold ? theme.Selected_Text : theme.Ink,line.bold)
 	}
 	gles.unclip(s.r)
 	if len(v.choices)>1 {

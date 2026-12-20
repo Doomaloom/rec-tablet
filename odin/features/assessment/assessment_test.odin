@@ -400,3 +400,82 @@ skill_tap_and_hold :: proc(t: ^testing.T) {
 		testing.expect(t,n.state.title=="Set Up Timed Heat")
 	})
 }
+
+@(test)
+timed_heat_last_page :: proc(t: ^testing.T) {
+	fixture(t,proc(t: ^testing.T,c: ^Component) {
+		n := c.n
+		c.now = proc()->u64 { return 900000 }
+		for i in 0..<11 {
+			id := fmt.aprintf("extra%d",i)
+			ok(t,store.exec(c.db,"INSERT INTO swimmers VALUES (?,'d',?,?)",id,id,id))
+			ok(t,store.exec(c.db,"INSERT INTO enrollments VALUES (?,'c',?,'Splash7',1)",id,id))
+			ok(t,store.exec(c.db,"INSERT INTO attendance VALUES ('l',?,'present','')",id))
+		}
+		ok(t,store.exec(c.db,"UPDATE enrollments SET level='Splash7'"))
+		ok(t,nav.refresh(n))
+		ok(t,nav.select_row(n,"Splash7:10"))
+		v := (^View)(n.state.owner)
+		testing.expect(t,v.timed && !v.live)
+		if !testing.expect(t,len(n.state.rows)==13) { return }
+		for row in n.state.rows { ok(t,toggle_heat(c,row.id)) }
+		for _ in 0..<4 { enter_digit(c,9) }
+		c.roster_page = 1
+		ok(t,nav.refresh(n))
+		v = (^View)(n.state.owner)
+		testing.expect(t,c.heat.laps==999 && len(c.heat.selection)==13)
+		visible := 0
+		for item in v.items {
+			if item.action!=.Select { continue }
+			visible += 1
+			testing.expect(t,item.value==12 && item.row.selected)
+		}
+		testing.expect(t,visible==1)
+		ok(t,press(n,.Start))
+		c.heat.page = 1
+		ok(t,nav.refresh(n))
+		ok(t,press(n,.Toggle))
+		v = (^View)(n.state.owner)
+		testing.expect(t,v.timed && v.live && c.heat.running && n.state.body_interval_ms==100)
+		visible = 0
+		for item in v.items {
+			if item.action!=.Select { continue }
+			visible += 1
+			testing.expect(t,item.value==12 && item.row.progress_total==999)
+		}
+		testing.expect(t,visible==1)
+		c.heat.started -= 1500
+		ok(t,press(n,.Select))
+		ok(t,press(n,.Toggle))
+		testing.expect(t,!c.heat.running && n.state.title=="00:01.5")
+		ok(t,press(n,.Select))
+		testing.expect(t,c.heat.people[12].laps_completed==1 && c.heat.people[0].laps_completed==0)
+	})
+}
+
+@(test)
+class_roster_page_targets :: proc(t: ^testing.T) {
+	fixture(t,proc(t: ^testing.T,c: ^Component) {
+		for i in 0..<11 {
+			id := fmt.aprintf("extra%d",i)
+			ok(t,store.exec(c.db,"INSERT INTO swimmers VALUES (?,'d',?,?)",id,id,id))
+			ok(t,store.exec(c.db,"INSERT INTO enrollments VALUES (?,'c',?,'Splash1',1)",id,id))
+			ok(t,store.exec(c.db,"INSERT INTO attendance VALUES ('l',?,'present','')",id))
+		}
+		n := c.n
+		ok(t,open_planned_skill(c,"Splash1:1","Splash1",c.db.bundle.current.version))
+		for page in 0..<2 {
+			c.roster_page = page
+			ok(t,nav.refresh(n))
+			v := (^View)(n.state.owner)
+			visible := 0
+			for item in v.items {
+				if item.action != .Person { continue }
+				testing.expect(t,item.value==page*12+visible)
+				testing.expect(t,item.box.h>=44 && item.box.w>=44)
+				visible += 1
+			}
+			testing.expect(t,visible==(page==0 ? 12 : 1))
+		}
+	})
+}

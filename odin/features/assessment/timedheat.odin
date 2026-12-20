@@ -1,6 +1,7 @@
 package feature_assessment
 
 import "core:fmt"
+import "core:strings"
 import "core:mem/virtual"
 import nav "../../navigation"
 import "../../contracts"
@@ -9,6 +10,13 @@ import "../../platform/sdl"
 import "../../shared/ui/layout"
 import "../../shared/ui/theme"
 import repo "../../repository/assessment"
+
+Heat_Phase :: enum { Ready, Running, Paused }
+
+Heat_Row :: struct {
+	name: string,
+	elapsed_ms: i64,
+}
 
 Heat :: struct {
 	selection: [dynamic]string,
@@ -45,6 +53,7 @@ enter_digit :: proc(c: ^Component,digit: int) {
 }
 
 setup_heat :: proc(v: ^View,s: ^nav.State,version: string) -> string {
+	v.timed = true
 	c := v.c
 	f,h := nav.frame(c.n),&c.heat
 	people,e := eligible(c,f.level)
@@ -68,17 +77,17 @@ setup_heat :: proc(v: ^View,s: ^nav.State,version: string) -> string {
 	grid(v,left,rows,2,6,&c.roster_page,.Select)
 	value := ""
 	if h.digits > 0 { value = fmt.aprintf("%0*d",h.digits,h.laps) }
-	add(v,{b.x,b.y,b.w,48},fmt.aprintf("Laps needed: %s",value),.None)
+	v.heat_summary = add(v,{b.x,b.y,b.w,48},fmt.aprintf("Laps needed: %s",value),.None)
 	keys := layout.Rect{b.x,b.y+52,b.w,b.h-104}
 	for i in 0..<10 {
 		digit := (i+1)%10
-		item := add(v,layout.cell(keys,i,3,4),fmt.aprintf("%d",digit),.Digit,{size=28})
+		item := add(v,layout.cell(keys,i,3,4),fmt.aprintf("%d",digit),.Digit,{size=32,fill=theme.Surface,ink=theme.Accent,outlined=true,outline_ink=theme.Line})
 		item.value = digit
 	}
 	clear_box := layout.cell(keys,10,3,4)
 	clear_box.w = 2*clear_box.w+layout.Gap
 	add(v,clear_box,"Clear",.Clear,{fill=theme.alpha(theme.Navy,25),ink=theme.Blue})
-	add(v,{b.x,b.y+b.h-48,b.w,48},"Continue to heat",.Start,{fill=theme.Green,disabled=len(h.selection)==0 || h.laps==0})
+	add(v,{b.x,b.y+b.h-48,b.w,48},"Continue to heat",.Start,{fill=theme.Accent,disabled=len(h.selection)==0 || h.laps==0})
 	return ""
 }
 
@@ -140,20 +149,25 @@ tick_heat :: proc(o: rawptr,now: u64) -> bool {
 }
 
 heat_screen :: proc(v: ^View,s: ^nav.State) -> string {
+	v.timed,v.live = true,true
 	c := v.c
 	h := &c.heat
 	limit,description := benchmark(nav.frame(c.n).skill)
 	if limit==0 || len(h.people)==0 { return "No active timed heat" }
-	s.title,s.primary_info,s.header_title_font_size = format_time(v.title[:],elapsed(c)),description,34
+	s.title,s.primary_info,s.header_title_font_size = format_time(v.title[:],elapsed(c)),description,46
 	s.bind_title = bind_title
+	v.heat_phase = h.running ? .Running : h.elapsed>0 ? .Paused : .Ready
 	if h.running { s.tick_body,s.body_interval_ms = tick_heat,100 }
 	save_rails(s)
 	b := contracts.body_rect(s)
 	bar := layout.Rect{b.x,b.y,b.w,64}
-	add(v,layout.cell(bar,0,2,1),h.running ? "Pause" : "Start",.Toggle,{size=26,fill=theme.Green,ink=theme.White})
+	add(v,layout.cell(bar,0,2,1),v.heat_phase==.Running ? "Pause" : "Start",.Toggle,{size=26,fill=theme.Green,ink=theme.White})
 	add(v,layout.cell(bar,1,2,1),"Reset",.Reset,{size=26,fill=theme.alpha(theme.Navy,25),ink=theme.Blue})
 	rows := make([]nav.Row,len(h.people))
+	// A failed transition can leave this view visible after the heat is cleared.
+	v.heat_rows = make([]Heat_Row,len(h.people))
 	for p,i in h.people {
+		v.heat_rows[i] = {strings.clone(p.name),p.elapsed_ms}
 		r := &rows[i]
 		r.id,r.status = fmt.aprintf("timed-lap:%s",p.person_id),"in_progress"
 		r.progress_value,r.progress_total = p.laps_completed,p.laps_required

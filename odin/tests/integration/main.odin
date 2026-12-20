@@ -57,7 +57,7 @@ draw :: proc(h:^Harness) {
 	check(gles.end(r))
 }
 
-capture :: proc(step:Step) {
+capture :: proc(step:Step,folder := "dist/replay") {
 	header :: "P6\n1024 600\n255\n"
 	rgba := make([]byte,1024*600*4)
 	gles.glReadPixels(0,0,1024,600,0x1908,0x1401,raw_data(rgba))
@@ -70,13 +70,13 @@ capture :: proc(step:Step) {
 			copy(out[i:i+3],rgba[j:j+3])
 		}
 	}
-	file := fmt.aprintf("dist/replay/%s.ppm",os.stem(step.PNG))
+	file := fmt.aprintf("%s/%s.ppm",folder,os.stem(step.PNG))
 	require(os.write_entire_file(file,out)==nil,"Cannot write replay")
 }
 
 // A fresh database and arena for every mount. The renderer and atlas survive
 // teardown, as on a device where the next instructor signs in.
-run :: proc(h:^Harness,path:string,images,bench,verbose:bool) {
+run :: proc(h:^Harness,path:string,images,bench,verbose:bool,timed := false) {
 	arena:virtual.Arena
 	require(virtual.arena_init_growing(&arena)==nil,"Replay arena")
 	defer virtual.arena_destroy(&arena)
@@ -87,6 +87,7 @@ run :: proc(h:^Harness,path:string,images,bench,verbose:bool) {
 	defer store.close(&db)
 	p,decode_err := wire.decode_package(#load("../../../examples/classes.json"))
 	check(decode_err)
+	if timed { timed_roster(&p.courses[0]) }
 	if bench {
 		people := make([]wire.SwimmerInput,12)
 		for &person,i in people {
@@ -104,13 +105,14 @@ run :: proc(h:^Harness,path:string,images,bench,verbose:bool) {
 	people,roster_err := classes.list_roster(&db,course.id)
 	check(roster_err)
 	for person,i in people {
-		check(attendance.set_attendance(&db,person.id,course.lesson_id,"present" if bench && i>0 else "absent"))
+		check(attendance.set_attendance(&db,person.id,course.lesson_id,"present" if timed || (bench && i>0) else "absent"))
 	}
 	w,v := &h.w,&h.v
 	check(workflow.init(w,&db,date,{async_saves=true}))
 	defer workflow.destroy(w)
 	app.mount(v,nav.presenter(&w.n),0,{select_row=nav.choose,subscribe_edits=nav.listen_edits})
 	defer app.close(v)
+	if timed { timed_capture(h,images); return }
 	persistent := context.allocator
 	frame:virtual.Arena
 	require(virtual.arena_init_growing(&frame)==nil,"Frame arena")
@@ -166,12 +168,13 @@ run :: proc(h:^Harness,path:string,images,bench,verbose:bool) {
 
 main :: proc() {
 	context.allocator=context.temp_allocator
-	images,bench := false,false
+	images,bench,timed := false,false,false
 	for arg in os.args[1:] {
 		switch arg {
 		case "--capture": images=true
+		case "--timed-capture": timed=true
 		case "--benchmark": bench=true
-		case: check("Usage: integration [--capture] [--benchmark]")
+		case: check("Usage: integration [--capture] [--benchmark] [--timed-capture]")
 		}
 	}
 	if images {
@@ -189,6 +192,9 @@ main :: proc() {
 	dir,e := os.make_directory_temp("","integration",context.allocator)
 	require(e==nil,"Cannot make temporary directory")
 	defer os.remove_all(dir)
+	run(h,fmt.aprintf("%s/heat",dir),timed,false,false,true)
+	fmt.println("Verified timed heat replay")
+	if timed { return }
 	for i in 0..<3 { run(h,fmt.aprintf("%s/db%d",dir,i),images && i==0,false,i==0) }
 	fmt.println("Verified 15 frames across 3 workflow lifecycles")
 	if bench { run(h,fmt.aprintf("%s/bench",dir),false,true,false) }

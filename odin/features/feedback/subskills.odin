@@ -30,7 +30,7 @@ compose_subskills :: proc(owner: rawptr,surface: layout.Surface) {
 	for row,i in s.rows {
 		b := layout.cell(contracts.body_rect(s),i,1,6)
 		card.draw(surface,b)
-		text.draw(surface,{b.x+8,b.y+8,b.w*.72-16,b.h-16},row.label,{size=22,bold=true,minimum=18})
-		text.draw(surface,{b.x+b.w*.72,b.y+8,b.w*.28-8,b.h-16},row.status,{size=18,ink=theme.Blue,bold=true})
+		text.draw(surface,{b.x+16,b.y+8,b.w*.72-32,b.h-16},row.label,{size=18,bold=true,minimum=16})
+		text.draw(surface,{b.x+b.w*.72,b.y+8,b.w*.28-16,b.h-16},row.status,{size=16,ink=theme.Muted,bold=true})
 	}
 }

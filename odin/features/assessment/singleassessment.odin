@@ -7,7 +7,6 @@ import "../../curriculum"
 import "../../repository/classes"
 import "../../repository/store"
 import repo "../../repository/assessment"
-import "../../shared/ui/theme"
 
 attempts :: proc(v: ^View,s: ^nav.State,version: string) -> string {
 	c := v.c
@@ -85,7 +84,7 @@ individual :: proc(v: ^View,s: ^nav.State) -> string {
 	for person,i in people {
 		rows[i],err = progress_row(c,person,k.id,a.curriculum_version)
 		if err != "" { return err }
-		if person.id == p.id { rows[i].selected,rows[i].fill = true,theme.Green }
+		rows[i].selected = person.id == p.id
 	}
 	s.tick_body,s.body_deadline_ms = tick_hold,&v.hold_until
 	left,right := split(contracts.body_rect(s),0.28)
