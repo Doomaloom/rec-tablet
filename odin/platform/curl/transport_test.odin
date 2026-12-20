@@ -3,7 +3,7 @@ package curl
 import "core:fmt"
 import "core:net"
 import "core:strings"
-import "core:sys/linux"
+import "core:sys/posix"
 import "core:testing"
 import "core:thread"
 import lib "vendor:curl"
@@ -43,8 +43,8 @@ Fixture :: struct {
 
 @(private)
 answer :: proc(f: ^Fixture) {
-	fds := [1]linux.Poll_Fd{{fd = linux.Fd(f.socket), events = {.IN}}}
-	if n, _ := linux.poll(fds[:], 1500); n != 1 { return }
+	fds := [1]posix.pollfd{{fd = posix.FD(f.socket), events = {.IN}}}
+	if posix.poll(&fds[0], 1, 1500) != 1 { return }
 	client, _, err := net.accept_tcp(f.socket)
 	if err != nil { return }
 	defer net.close(client)

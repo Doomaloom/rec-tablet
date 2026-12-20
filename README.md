@@ -16,6 +16,20 @@ The launcher selects the 32-bit (armhf) or 64-bit (arm64) build from the install
 
 ## Build and run on desktop
 
+### macOS
+
+Install the Apple Command Line Tools with `xcode-select --install`. Once installation finishes, set up [Homebrew](https://brew.sh/) and run this once in a native terminal.
+
+```sh
+brew install sdl2-compat freetype harfbuzz
+```
+
+The build uses `odin` from your PATH when available. On Apple silicon without Odin, the first build downloads and verifies the pinned compiler under `dist/`. Automatic installation requires macOS 26 or later. On macOS versions before 26 or on Intel Macs, install a compatible [Odin](https://odin-lang.org/docs/install/) compiler first (try `brew install odin`) and check that `odin version` works. The app uses macOS OpenGL, SQLite and libcurl.
+
+From the repository root, launch the app with `make run`. To pass launch options, use `ARGS`, for example `make run ARGS="--database dist/trial.sqlite3 --fullscreen"`.
+
+### Linux
+
 On an x86-64 Linux development machine, install Make, Bash, curl, GNU coreutils, tar, gzip, a C compiler and linker, and development libraries for SDL2, GLESv2, FreeType, HarfBuzz, SQLite and libcurl. Headless tests use Mesa software rendering and local HTTP test servers. The review tracker uses Python 3.9+ with SQLite. The app needs no Python runtime.
 
 ```sh

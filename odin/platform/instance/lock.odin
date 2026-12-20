@@ -4,7 +4,21 @@ import "core:fmt"
 import "core:os"
 import "core:strconv"
 import "core:strings"
-import "core:sys/linux"
+import "core:sys/posix"
+
+// core:sys/posix exposes the fcntl struct, but lacks the BSD flock call.
+// Linux and Darwin share these sys/file.h flags.
+foreign import libc "system:c"
+@(private)
+foreign libc {
+	flock :: proc(fd: posix.FD, operation: i32) -> posix.result ---
+}
+@(private)
+LOCK_EX :: 2
+@(private)
+LOCK_NB :: 4
+@(private)
+LOCK_UN :: 8
 
 Lock :: struct { file: ^os.File }
 Error :: enum { None, Legacy_App, Already_Open, IO }
@@ -24,8 +38,8 @@ legacy_running :: proc(database: string) -> bool {
 	}
 	pid, ok := strconv.parse_int(line, 10)
 	if !ok || pid <= 0 || pid > int(max(i32)) { return false }
-	status := linux.kill(linux.Pid(pid), {})
-	return status == nil || status == .EPERM
+	status := posix.kill(posix.pid_t(pid), {})
+	return status == .OK || posix.errno() == .EPERM
 }
 
 // Hold the same inode as the Go application until close. Never unlink it.
@@ -36,19 +50,20 @@ acquire :: proc(database: string) -> (Lock, Error) {
 	defer delete(path)
 	file, err := os.open(path, {.Read, .Write, .Create}, {.Read_User, .Write_User})
 	if err != nil { return {}, .IO }
-	status := linux.flock(linux.Fd(os.fd(file)), {.EX, .NB})
-	if status != nil {
+	status := flock(posix.FD(os.fd(file)), LOCK_EX | LOCK_NB)
+	if status != .OK {
+		busy := posix.errno() == .EWOULDBLOCK
 		os.close(file)
-		return {}, .Already_Open if status == .EAGAIN else .IO
+		return {}, .Already_Open if busy else .IO
 	}
 	return {file}, nil
 }
 
 close :: proc(lock: ^Lock) -> Error {
 	if lock.file == nil { return nil }
-	status := linux.flock(linux.Fd(os.fd(lock.file)), {.UN})
+	status := flock(posix.FD(os.fd(lock.file)), LOCK_UN)
 	err := os.close(lock.file)
 	lock.file = nil
-	if status != nil || err != nil { return .IO }
+	if status != .OK || err != nil { return .IO }
 	return nil
 }

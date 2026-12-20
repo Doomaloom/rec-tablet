@@ -3,7 +3,7 @@ package sqlite
 import "core:fmt"
 import "core:os"
 import "core:strings"
-import "core:sys/linux"
+import "core:sys/posix"
 
 // One owner per connection. Finish every statement before closing the DB.
 // Errors preserve SQLite's numeric result codes, including unknown values.
@@ -48,14 +48,14 @@ secure_files :: proc(path: string) -> bool {
 	}
 	f, err := os.open(path, {.Create, .Read, .Write}, {.Read_User, .Write_User})
 	if err != nil { return false }
-	mode := linux.Mode{.IRUSR, .IWUSR}
-	status := linux.fchmod(linux.Fd(os.fd(f)), mode)
-	if os.close(f) != nil || status != nil { return false }
+	mode := posix.mode_t{.IRUSR, .IWUSR}
+	status := posix.fchmod(posix.FD(os.fd(f)), mode)
+	if os.close(f) != nil || status != .OK { return false }
 	for suffix in ([]string{"-wal", "-shm"}) {
 		side := fmt.caprintf("%s%s", path, suffix)
 		defer delete(side)
-		status = linux.chmod(side, mode)
-		if status != nil && status != .ENOENT { return false }
+		status = posix.chmod(side, mode)
+		if status != .OK && posix.errno() != .ENOENT { return false }
 	}
 	return true
 }

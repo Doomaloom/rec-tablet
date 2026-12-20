@@ -1,3 +1,12 @@
+ODIN := dist/odin-sdk/odin
+ifeq ($(shell uname -s),Darwin)
+ifneq ($(shell command -v odin),)
+ODIN := odin
+endif
+BREW_PREFIX := $(shell brew --prefix 2>/dev/null)
+ODIN_LINK_FLAGS := -extra-linker-flags:"-L$(BREW_PREFIX)/lib"
+endif
+
 .PHONY: build run test vet smoke package package-arm64 bench capture compare
 
 build: odin-build
@@ -12,8 +21,8 @@ test: odin-test odin-integration
 	./odin/packaging/test-pi-launcher
 
 vet: odin-sdk
-	dist/odin-sdk/odin check odin/cmd/rec_tablet -vet
-	dist/odin-sdk/odin check odin/tests/integration -vet
+	$(ODIN) check odin/cmd/rec_tablet -vet
+	$(ODIN) check odin/tests/integration -vet
 	bash -n scripts/iphone-qa
 	bash -n scripts/odin-bootstrap
 	bash -n scripts/odin-arm64
@@ -44,6 +53,14 @@ compare: capture smoke
 .PHONY: odin-sdk odin-probe odin-smoke odin-pi-probe odin-test rewrite-status
 
 odin-sdk:
+ifeq ($(shell uname -s),Darwin)
+	@test -n "$(BREW_PREFIX)" || { echo "Install Homebrew (https://brew.sh) and add brew to PATH." >&2; exit 1; }
+	@for lib in SDL2 freetype harfbuzz; do \
+		test -f "$(BREW_PREFIX)/lib/lib$$lib.dylib" || { \
+			echo "Missing lib$$lib.dylib. Run brew install sdl2-compat freetype harfbuzz" >&2; exit 1; \
+		}; \
+	done
+endif
 	./scripts/odin-bootstrap
 
 ODIN_OUT ?= dist/odin/rec-tablet
@@ -51,7 +68,7 @@ ODIN_OUT ?= dist/odin/rec-tablet
 
 odin-build: odin-sdk
 	mkdir -p "$(dir $(ODIN_OUT))"
-	dist/odin-sdk/odin build odin/cmd/rec_tablet -o:speed -out:"$(ODIN_OUT)"
+	$(ODIN) build odin/cmd/rec_tablet -o:speed $(ODIN_LINK_FLAGS) -out:"$(ODIN_OUT)"
 
 odin-arm64 odin-armhf: odin-%: odin-sdk
 	./scripts/odin-arm64 odin/cmd/rec_tablet dist/odin/rec-tablet-$* $*
@@ -75,7 +92,7 @@ pi-bundle-armhf: odin-armhf
 
 odin-integration: odin-sdk
 	mkdir -p dist/odin
-	dist/odin-sdk/odin build odin/tests/integration -o:speed -out:dist/odin/integration
+	$(ODIN) build odin/tests/integration -o:speed $(ODIN_LINK_FLAGS) -out:dist/odin/integration
 	SDL_VIDEODRIVER=offscreen dist/odin/integration
 
 odin-bench: odin-integration
@@ -83,7 +100,7 @@ odin-bench: odin-integration
 
 odin-probe: odin-sdk
 	mkdir -p dist/odin
-	dist/odin-sdk/odin build odin/probe -o:speed -out:dist/odin/probe
+	$(ODIN) build odin/probe -o:speed $(ODIN_LINK_FLAGS) -out:dist/odin/probe
 
 odin-smoke: odin-probe
 	SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1 dist/odin/probe
@@ -96,7 +113,7 @@ odin-pi-probe: odin-sdk
 
 odin-preview: odin-sdk
 	mkdir -p dist/odin
-	dist/odin-sdk/odin build odin/preview -o:speed -out:dist/odin/preview
+	$(ODIN) build odin/preview -o:speed $(ODIN_LINK_FLAGS) -out:dist/odin/preview
 
 odin-preview-smoke: odin-preview
 	SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1 dist/odin/preview --smoke-test
@@ -108,8 +125,8 @@ odin-pi-preview: odin-sdk
 
 odin-tools: odin-sdk
 	mkdir -p dist/odin
-	dist/odin-sdk/odin build odin/cmd/adapt_rosters -o:speed -out:dist/odin/adapt-rosters
-	dist/odin-sdk/odin build odin/cmd/extract_curriculum -o:speed -out:dist/odin/extract-curriculum
+	$(ODIN) build odin/cmd/adapt_rosters -o:speed $(ODIN_LINK_FLAGS) -out:dist/odin/adapt-rosters
+	$(ODIN) build odin/cmd/extract_curriculum -o:speed $(ODIN_LINK_FLAGS) -out:dist/odin/extract-curriculum
 
 odin-pi-tools: odin-sdk
 	./scripts/odin-arm64 odin/cmd/adapt_rosters dist/odin/adapt-rosters-arm64
@@ -120,7 +137,7 @@ odin-test: odin-sdk
 	@set -e; export TMPDIR="$(CURDIR)/dist/odin/tmp" SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1; \
 	for pkg in $(sort $(dir $(shell find odin -name '*_test.odin'))); do \
 		echo "Testing $$pkg"; \
-		dist/odin-sdk/odin test "$$pkg" -out:dist/odin/suite; \
+		$(ODIN) test "$$pkg" $(ODIN_LINK_FLAGS) -out:dist/odin/suite; \
 	done
 
 rewrite-status:

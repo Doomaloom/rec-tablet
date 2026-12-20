@@ -45,27 +45,44 @@ compile :: proc(kind:u32, src:cstring) -> u32 {
 	return id
 }
 
-// Shape radius < 0 selects atlas coverage, 0 is a solid rectangle.
-init :: proc(r:^Renderer) -> (err:string) {
-	defer if err != "" { destroy(r) }
-	vs := compile(0x8B31,`
-attribute vec4 point;
-attribute vec4 shape;
-attribute vec4 tint;
+when ODIN_OS == .Darwin {
+	SHADER_VERSION :: "#version 120\n"
+	FRAGMENT_PRECISION :: ""
+	VARYINGS :: `
+varying vec2 uv;
+varying vec4 box;
+varying vec4 color;
+`
+} else {
+	SHADER_VERSION :: ""
+	FRAGMENT_PRECISION :: "precision mediump float;\n"
+	VARYINGS :: `
 varying mediump vec2 uv;
 varying mediump vec4 box;
 varying lowp vec4 color;
+`
+}
+
+// Shape radius < 0 selects atlas coverage, 0 is a solid rectangle.
+init :: proc(r:^Renderer) -> (err:string) {
+	defer if err != "" { destroy(r) }
+	when ODIN_OS == .Darwin {
+		// SDL may query GL_MAJOR_VERSION, leaving GL_INVALID_ENUM on GL 2.1.
+		// Clear context creation errors before checking our own GL calls.
+		for glGetError() != 0 {}
+	}
+	vs := compile(0x8B31,SHADER_VERSION + `
+attribute vec4 point;
+attribute vec4 shape;
+attribute vec4 tint;
+` + VARYINGS + `
 void main(){
  gl_Position=vec4(point.xy*vec2(1.0/512.0,-1.0/300.0)+vec2(-1.,1.),0.,1.);
  uv=point.zw; box=shape; color=tint;
 }`)
 	if vs == 0 { return "GLES vertex shader failed" }
 	defer glDeleteShader(vs)
-	fs := compile(0x8B30,`
-precision mediump float;
-varying mediump vec2 uv;
-varying mediump vec4 box;
-varying lowp vec4 color;
+	fs := compile(0x8B30,SHADER_VERSION + FRAGMENT_PRECISION + VARYINGS + `
 uniform sampler2D atlas;
 void main(){
  float a=1.;

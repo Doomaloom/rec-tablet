@@ -1,6 +1,11 @@
 package gles
 
-foreign import gl "system:GLESv2"
+when ODIN_OS == .Darwin {
+	foreign import gl "system:OpenGL.framework"
+} else {
+	foreign import gl "system:GLESv2"
+}
+
 foreign gl {
 	glClearColor :: proc(r,g,b,a:f32) ---
 	glClear :: proc(mask:u32) ---

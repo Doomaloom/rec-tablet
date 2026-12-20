@@ -36,18 +36,22 @@ open :: proc(w: ^Window, fullscreen: bool) -> (err: string) {
 		fmt.eprintln(api.GetError())
 		close(w)
 	}
-	if api.GL_SetAttribute(.CONTEXT_PROFILE_MASK, i32(api.GLprofile.ES)) != 0 ||
+	// Cocoa provides desktop OpenGL. The legacy 2.1 context supports GL_ALPHA
+	// textures and the default vertex array used by the shared renderer.
+	profile :: 0 when ODIN_OS == .Darwin else i32(api.GLprofile.ES)
+	minor :: 1 when ODIN_OS == .Darwin else 0
+	if api.GL_SetAttribute(.CONTEXT_PROFILE_MASK, profile) != 0 ||
 	   api.GL_SetAttribute(.CONTEXT_MAJOR_VERSION, 2) != 0 ||
-	   api.GL_SetAttribute(.CONTEXT_MINOR_VERSION, 0) != 0 ||
+	   api.GL_SetAttribute(.CONTEXT_MINOR_VERSION, minor) != 0 ||
 	   api.GL_SetAttribute(.DOUBLEBUFFER, 1) != 0 {
-		return "SDL GLES configuration failed"
+		return "SDL GL configuration failed"
 	}
 	flags := api.WINDOW_OPENGL
 	if fullscreen { flags += api.WINDOW_FULLSCREEN_DESKTOP }
 	w.handle = api.CreateWindow("Rec Tablet", 0, 0, 1024, 600, flags)
 	if w.handle == nil { return "SDL window creation failed" }
 	w.ctx = api.GL_CreateContext(w.handle)
-	if w.ctx == nil { return "SDL GLES context creation failed" }
+	if w.ctx == nil { return "SDL GL context creation failed" }
 	if api.GL_SetSwapInterval(1) != 0 { fmt.eprintln("VSync unavailable", api.GetError()) }
 	resize(w)
 	if w.width <= 0 || w.height <= 0 { return "SDL drawable unavailable" }

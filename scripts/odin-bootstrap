@@ -1,24 +1,54 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[[ $(uname -sm) == "Linux x86_64" ]] || { echo "Requires Linux x86_64" >&2; exit 1; }
 release=dev-2026-12
 version=$release-nightly:709b1cf
-archive=odin-linux-amd64-$release.tar.gz
-digest=ba6a84b22abf05827792352b859a573ddca5c25c7fd1743ca9194609b11fec01
+host=$(uname -sm)
+case "$host" in
+    "Linux x86_64")
+        archive=odin-linux-amd64-$release.tar.gz
+        digest=ba6a84b22abf05827792352b859a573ddca5c25c7fd1743ca9194609b11fec01
+        checksum=(sha256sum)
+        ;;
+    "Darwin arm64")
+        if command -v odin >/dev/null; then
+            exec odin version
+        fi
+        macos=$(sw_vers -productVersion)
+        if (( ${macos%%.*} < 26 )); then
+            echo "The bundled Odin compiler requires macOS 26 or later. On macOS $macos, try brew install odin and ensure odin is on PATH." >&2
+            exit 1
+        fi
+        archive=odin-macos-arm64-$release.tar.gz
+        digest=bb143e9cfcab34212fe431d40d8b728d75e6d1fd6491d7c0fa91cf97e07ec1fe
+        checksum=(shasum -a 256)
+        ;;
+    "Darwin x86_64")
+        command -v odin >/dev/null || { echo "Intel Macs require Odin on PATH. Install Odin or use a native arm64 terminal on Apple silicon." >&2; exit 1; }
+        exec odin version
+        ;;
+    *)
+        echo "Unsupported build host: $host" >&2
+        exit 1
+        ;;
+esac
 mkdir -p dist
 cd dist
 stage=$(mktemp -d ./odin-stage.XXXXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
 if [[ ! -f $archive ]]; then
     curl -fsSL --retry 3 "https://github.com/odin-lang/Odin/releases/download/$release/$archive" -o "$stage/$archive"
-    echo "$digest  $stage/$archive" | sha256sum -c -
+    echo "$digest  $stage/$archive" | "${checksum[@]}" -c -
     mv "$stage/$archive" .
 fi
-echo "$digest  $archive" | sha256sum -c -
+echo "$digest  $archive" | "${checksum[@]}" -c -
 if [[ ! -e odin-sdk ]]; then
     tar -xzf "$archive" --strip-components=1 -C "$stage"
-    mv -T "$stage" odin-sdk
+    if [[ $host == "Darwin arm64" ]]; then
+        mv "$stage" odin-sdk
+    else
+        mv -T "$stage" odin-sdk
+    fi
 fi
 actual=$(./odin-sdk/odin version)
 echo "$actual"
