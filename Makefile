@@ -1,45 +1,122 @@
-.PHONY: build run gallery gallery-build test race vet smoke smoke-compare package qa-setup qa-start qa-restart qa-watch qa-stop qa-status qa-verify
+.PHONY: build run test vet smoke package package-arm64 bench capture compare
 
-build:
-	go build -trimpath -o dist/native/rec-tablet ./cmd/rec-tablet
+build: odin-build
+	mkdir -p dist/native
+	install -m755 "$(ODIN_OUT)" dist/native/rec-tablet
 
 run: build
 	./dist/native/rec-tablet $(ARGS)
 
-gallery-build:
-	go build -trimpath -o dist/native/ui-gallery ./cmd/ui-gallery
+test: odin-test odin-integration
+	python3 rewrite/test_tracker.py
 
-gallery: gallery-build
-	./dist/native/ui-gallery $(ARGS)
+vet: odin-sdk
+	dist/odin-sdk/odin check odin/cmd/rec_tablet -vet
+	dist/odin-sdk/odin check odin/tests/integration -vet
+	bash -n scripts/iphone-qa
+	bash -n scripts/odin-bootstrap
+	bash -n scripts/odin-arm64
+	bash -n odin/packaging/package
 
-test:
-	go test -tags ci ./cmd/... ./src/... ./next/...
+smoke: build
+	mkdir -p dist/native/smoke
+	SDL_VIDEODRIVER=offscreen ./dist/native/rec-tablet --database dist/native/smoke/lessons.sqlite3 --smoke-test --screenshot dist/native/smoke/login.png
 
-race:
-	go test -race -tags ci ./cmd/... ./src/... ./next/...
+package: odin-package
+package-arm64: odin-pi-package
+bench: odin-bench
 
-vet:
-	go vet -tags ci ./cmd/... ./src/... ./next/...
+capture: odin-integration
+	SDL_VIDEODRIVER=offscreen dist/odin/integration --capture
 
-smoke:
-	go build -tags ci -o dist/native/rec-tablet-headless ./cmd/rec-tablet
-	mkdir -p dist/native/smoke-cache
-	XDG_CACHE_HOME="$(CURDIR)/dist/native/smoke-cache" dist/native/rec-tablet-headless --database "$(CURDIR)/dist/native/smoke.sqlite3" --smoke-test --screenshot "$(CURDIR)/dist/native/smoke.png"
+compare: capture smoke
+	@set -e; for img in rewrite/reference/*.png; do \
+		name=$$(basename "$$img" .png); output="dist/replay/$$name.ppm"; \
+		if [ "$$name" = login ]; then output=dist/native/smoke/login.png; fi; \
+		printf "%s " "$$name"; \
+		magick compare -metric MAE "$$img" "$$output" null: 2>&1 || test $$? -eq 1; \
+		echo; \
+	done
 
-smoke-compare:
-	go build -tags ci -o dist/native/rec-tablet-headless ./cmd/rec-tablet
-	mkdir -p dist/native/smoke-cache
-	XDG_CACHE_HOME="$(CURDIR)/dist/native/smoke-cache" dist/native/rec-tablet-headless --ui=next --database "$(CURDIR)/dist/native/smoke-next.sqlite3" --smoke-test --screenshot "$(CURDIR)/dist/native/smoke-next.png"
-	XDG_CACHE_HOME="$(CURDIR)/dist/native/smoke-cache" dist/native/rec-tablet-headless --ui=legacy --database "$(CURDIR)/dist/native/smoke-legacy.sqlite3" --smoke-test --screenshot "$(CURDIR)/dist/native/smoke-legacy.png"
+.PHONY: odin-sdk odin-probe odin-smoke odin-pi-probe odin-test rewrite-status
 
-package: build
-	mkdir -p dist/native/package/usr/bin dist/native/package/usr/share/applications dist/native/package/usr/share/icons/hicolor/scalable/apps dist/native/package/usr/share/doc/rec-tablet
-	cp dist/native/rec-tablet dist/native/package/usr/bin/
-	cp packaging/rec-tablet.desktop dist/native/package/usr/share/applications/
-	cp packaging/rec-tablet.svg dist/native/package/usr/share/icons/hicolor/scalable/apps/
-	cp README.md docs/native-poc.md docs/device-trial.md docs/iphone-qa.md docs/code-guide.html dist/native/package/usr/share/doc/rec-tablet/
-	tar -C dist/native/package -czf dist/native/rec-tablet-linux-$$(go env GOARCH).tar.gz usr
+odin-sdk:
+	./scripts/odin-bootstrap
 
+ODIN_OUT ?= dist/odin/rec-tablet
+.PHONY: odin-build odin-arm64 odin-integration odin-bench
+
+odin-build: odin-sdk
+	mkdir -p "$(dir $(ODIN_OUT))"
+	dist/odin-sdk/odin build odin/cmd/rec_tablet -o:speed -out:"$(ODIN_OUT)"
+
+odin-arm64: odin-sdk
+	./scripts/odin-arm64 odin/cmd/rec_tablet dist/odin/rec-tablet-arm64
+
+.PHONY: odin-package odin-pi-package
+
+odin-package: odin-build
+	./odin/packaging/package amd64 "$(ODIN_OUT)"
+
+odin-pi-package: odin-arm64
+	./odin/packaging/package arm64 dist/odin/rec-tablet-arm64
+
+odin-integration: odin-sdk
+	mkdir -p dist/odin
+	dist/odin-sdk/odin build odin/tests/integration -o:speed -out:dist/odin/integration
+	SDL_VIDEODRIVER=offscreen dist/odin/integration
+
+odin-bench: odin-integration
+	SDL_VIDEODRIVER=offscreen dist/odin/integration --benchmark
+
+odin-probe: odin-sdk
+	mkdir -p dist/odin
+	dist/odin-sdk/odin build odin/probe -o:speed -out:dist/odin/probe
+
+odin-smoke: odin-probe
+	SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1 dist/odin/probe
+
+odin-pi-probe: odin-sdk
+	mkdir -p dist/odin
+	./scripts/odin-arm64 odin/probe dist/odin/probe-arm64
+
+.PHONY: odin-preview odin-preview-smoke odin-pi-preview
+
+odin-preview: odin-sdk
+	mkdir -p dist/odin
+	dist/odin-sdk/odin build odin/preview -o:speed -out:dist/odin/preview
+
+odin-preview-smoke: odin-preview
+	SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1 dist/odin/preview --smoke-test
+
+odin-pi-preview: odin-sdk
+	./scripts/odin-arm64 odin/preview dist/odin/preview-arm64
+
+.PHONY: odin-tools odin-pi-tools
+
+odin-tools: odin-sdk
+	mkdir -p dist/odin
+	dist/odin-sdk/odin build odin/cmd/adapt_rosters -o:speed -out:dist/odin/adapt-rosters
+	dist/odin-sdk/odin build odin/cmd/extract_curriculum -o:speed -out:dist/odin/extract-curriculum
+
+odin-pi-tools: odin-sdk
+	./scripts/odin-arm64 odin/cmd/adapt_rosters dist/odin/adapt-rosters-arm64
+	./scripts/odin-arm64 odin/cmd/extract_curriculum dist/odin/extract-curriculum-arm64
+
+odin-test: odin-sdk
+	mkdir -p dist/odin/tmp
+	@set -e; export TMPDIR="$(CURDIR)/dist/odin/tmp" SDL_VIDEODRIVER=offscreen LIBGL_ALWAYS_SOFTWARE=1; \
+	for pkg in $(sort $(dir $(shell find odin -name '*_test.odin'))); do \
+		echo "Testing $$pkg"; \
+		dist/odin-sdk/odin test "$$pkg" -out:dist/odin/suite; \
+	done
+
+rewrite-status:
+	./scripts/rewrite-tracker init
+	./scripts/rewrite-tracker list
+
+
+.PHONY: qa-setup qa-start qa-restart qa-watch qa-stop qa-status qa-verify
 qa-setup:
 	./scripts/iphone-qa setup
 

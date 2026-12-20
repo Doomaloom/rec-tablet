@@ -1,17 +1,19 @@
 # iPhone QA over TigerVNC and noVNC
 
-This workflow runs the real native Go/Fyne app on the Arch Linux PC inside a
+This workflow runs the real native Odin/SDL2 app on the Arch Linux PC inside a
 separate TigerVNC X server. noVNC exposes that virtual display to Safari over
 the local network. SQLite and the application process stay on the PC.
 
-The default framebuffer is fixed at 800 × 480. noVNC is forced to use local
+The default framebuffer is fixed at 1024 × 600. noVNC is forced to use local
 browser scaling, and Xvnc rejects requests to change the remote display size.
-The normal desktop launch remains unchanged.
+Older width, height and Fyne scale settings are ignored. Stop any old session
+and start a new one before using app-only restarts.
 
 ## Prerequisites
 
-- The normal Rec Tablet build requirements from the README: Go 1.25 or newer,
-  a C toolchain, `pkgconf`, Mesa/OpenGL, and the X11 development libraries.
+- The normal Rec Tablet build requirements from the README: the pinned
+  Odin compiler, Make, SDL2, Mesa EGL/GLES2, FreeType, HarfBuzz, SQLite and curl.
+  Run `make odin-build` first to check the host setup.
 - An Arch/Omarchy user session with `systemd --user`, plus `bash`, `curl`,
   `python`, `openssl`, `iproute2`, `xorg-xrandr`, and `xorg-xprop`.
 - `pacman`, `pacman-key`, `bsdtar`, and the Arch keyring when TigerVNC needs to
@@ -86,9 +88,8 @@ first and restarts only Rec Tablet, so the virtual display, browser connection,
 URL, and QA database stay in place. If the build fails, the currently running
 app is left untouched.
 
-During active development, run `make qa-watch` in a terminal. It watches Go and
-embedded UI asset changes under `cmd` and `src`, plus `go.mod` and
-`go.sum`, then performs the same safe app-only restart after each save. Stop the
+During active development, run `make qa-watch` in a terminal. It watches Odin sources
+and embedded assets under `odin` and the shared fonts, swimming curriculum and repository directories under `src`, then performs the same safe app-only restart after each save. Stop the
 watcher with Ctrl-C; the QA session continues running until `make qa-stop`.
 
 `make qa-status` reports all process IDs, the display and resolution, the QA
@@ -114,10 +115,10 @@ The latest logs are in `.qa/logs/{supervisor,xvnc,app,websockify}.log`.
 4. At the noVNC Credentials prompt, enter the VNC password created with
    `./scripts/iphone-qa password`, then choose **Send credentials**.
 5. In noVNC Settings, **Scaling mode** is locked to **Local scaling**. This
-   scales the 800 × 480 framebuffer to the Safari viewport without changing the
+   scales the 1024 × 600 framebuffer to the Safari viewport without changing the
    app's layout or virtual display resolution.
 6. Tap the app controls directly. For text entry, open noVNC's left control bar,
-   tap its keyboard control, then tap the Fyne text field and use the iPhone
+   tap its keyboard control, then tap the text field and use the iPhone
    keyboard. Safari does not provide normal alphanumeric input in browser
    fullscreen, so keep the page in its regular Safari view while testing text.
 
@@ -156,17 +157,15 @@ cp config/iphone-qa.env.example config/iphone-qa.env
 
 The copy is ignored by Git. Available settings include:
 
-- `QA_WIDTH` and `QA_HEIGHT` (defaults: `800` and `480`)
 - `QA_DISPLAY` (default: `90`)
 - `QA_VNC_PORT` and `QA_WEB_PORT` (defaults: `5990` and `6080`)
 - `QA_LISTEN_HOST` and `QA_PUBLIC_HOST` (normally auto-detected)
-- `QA_FYNE_SCALE` (default: `1`)
 - `QA_FULLSCREEN=1` to opt into app fullscreen inside the virtual display
 - `QA_SOFTWARE_RENDERING=0` to try hardware rendering instead of Mesa llvmpipe
 - `QA_TLS=0` only for diagnosing older browsers; current noVNC expects HTTPS
-- `QA_BUILD=0` to reuse the existing `dist/native/rec-tablet` binary
+- `QA_BUILD=0` to reuse the existing `dist/odin/rec-tablet` binary
 
-Stop the session before changing ports, display, resolution, listener address,
+Stop the session before changing ports, display, listener address,
 or database settings, then start it again. Startup rejects occupied ports and X
 display numbers.
 
@@ -184,7 +183,7 @@ sets isolated XDG data, cache, and config directories under `.qa`. The normal
 database at `$XDG_DATA_HOME/rec-tablet/lessons.sqlite3` is never opened by this
 workflow.
 
-`FYNE_SCALE=1` is explicit. Mesa software rendering (`LIBGL_ALWAYS_SOFTWARE=1`
+SDL uses the X11 backend. Mesa software rendering (`LIBGL_ALWAYS_SOFTWARE=1`
 and `GALLIUM_DRIVER=llvmpipe`) is enabled only inside the virtual session. This
 avoids depending on Hyprland/Wayland, XWayland, or GPU access in Xvnc and does
 not affect a normal desktop launch.

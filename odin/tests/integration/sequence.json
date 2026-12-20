@@ -1,0 +1,164 @@
+[
+  {
+    "PNG": "00-classes.png",
+    "SHA256": "7338f848fc36a6506dbd381aa82962936babf9971cd44a799ecd3549a5d58600",
+    "Screen": "classes",
+    "Title": "My Classes",
+    "Tap": null,
+    "Rows": 3
+  },
+  {
+    "PNG": "01-calendar.png",
+    "SHA256": "5b0f616749bc5c39b9212ad2f1183de818de37a74ab11bcd8595a46586376be4",
+    "Screen": "dates",
+    "Title": "Lesson Date",
+    "Tap": [
+      915,
+      30
+    ],
+    "Rows": 4
+  },
+  {
+    "PNG": "02-selected.png",
+    "SHA256": "7338f848fc36a6506dbd381aa82962936babf9971cd44a799ecd3549a5d58600",
+    "Screen": "classes",
+    "Title": "My Classes",
+    "Tap": [
+      771,
+      208
+    ],
+    "Rows": 3
+  },
+  {
+    "PNG": "03-lesson.png",
+    "SHA256": "3eb6985942d069da10bb2354716ffc8ca93d2b828642fe000ac62d6cb22ccaba",
+    "Screen": "class",
+    "Title": "My Classes",
+    "Tap": [
+      285,
+      148
+    ],
+    "Rows": 4
+  },
+  {
+    "PNG": "04-attendance.png",
+    "SHA256": "f2f07d8f31b3c94863306254e5577394a990f6f70063ab6149f91ef6f1733008",
+    "Screen": "attendance",
+    "Title": "Attendance",
+    "Tap": [
+      285,
+      193
+    ],
+    "Rows": 4
+  },
+  {
+    "PNG": "05-tap-1-present.png",
+    "SHA256": "1c19b5a7f39ba08e45d755e0977f2be07d0b823a036a9577d05ed1d6aacc1aea",
+    "Screen": "attendance",
+    "Title": "Attendance",
+    "Tap": [
+      285,
+      127
+    ],
+    "Rows": 4
+  },
+  {
+    "PNG": "06-tap-2-absent.png",
+    "SHA256": "f2f07d8f31b3c94863306254e5577394a990f6f70063ab6149f91ef6f1733008",
+    "Screen": "attendance",
+    "Title": "Attendance",
+    "Tap": [
+      285,
+      127
+    ],
+    "Rows": 4
+  },
+  {
+    "PNG": "07-tap-3-present.png",
+    "SHA256": "1c19b5a7f39ba08e45d755e0977f2be07d0b823a036a9577d05ed1d6aacc1aea",
+    "Screen": "attendance",
+    "Title": "Attendance",
+    "Tap": [
+      285,
+      127
+    ],
+    "Rows": 4
+  },
+  {
+    "PNG": "08-menu.png",
+    "SHA256": "3eb6985942d069da10bb2354716ffc8ca93d2b828642fe000ac62d6cb22ccaba",
+    "Screen": "class",
+    "Title": "My Classes",
+    "Tap": [
+      30,
+      151
+    ],
+    "Rows": 4
+  },
+  {
+    "PNG": "09-skills.png",
+    "SHA256": "d16b9e7eb0a4ab1ec7c08f54b2ccb48eb4226bdb4a7a77c54663c7f4d9cfe873",
+    "Screen": "skills",
+    "Title": "Choose a Skill",
+    "Tap": [
+      285,
+      463
+    ],
+    "Rows": 20
+  },
+  {
+    "PNG": "10-assessment.png",
+    "SHA256": "bad346c1271e44314976935eb3d4ec55001b711a7a5103e334799ab957e36795",
+    "Screen": "class_assessment",
+    "Title": "1. Enter and exit shallow water",
+    "Tap": [
+      285,
+      81
+    ],
+    "Rows": 2
+  },
+  {
+    "PNG": "11-marked.png",
+    "SHA256": "2484ec217cbf25b91e1b58dc7eacf5834fe29186ea2f9f922f33667879f1b2dc",
+    "Screen": "class_assessment",
+    "Title": "1. Enter and exit shallow water",
+    "Tap": [
+      640,
+      196
+    ],
+    "Rows": 2
+  },
+  {
+    "PNG": "12-cancelled.png",
+    "SHA256": "d16b9e7eb0a4ab1ec7c08f54b2ccb48eb4226bdb4a7a77c54663c7f4d9cfe873",
+    "Screen": "skills",
+    "Title": "Choose a Skill",
+    "Tap": [
+      994,
+      449
+    ],
+    "Rows": 20
+  },
+  {
+    "PNG": "13-return.png",
+    "SHA256": "3eb6985942d069da10bb2354716ffc8ca93d2b828642fe000ac62d6cb22ccaba",
+    "Screen": "class",
+    "Title": "My Classes",
+    "Tap": [
+      30,
+      151
+    ],
+    "Rows": 4
+  },
+  {
+    "PNG": "14-feedback.png",
+    "SHA256": "ddcc38068f5b65029a98d43f9b479b7e1947e88d6e81de4fb411c83e9de517c7",
+    "Screen": "feedback_swimmers",
+    "Title": "Feedback",
+    "Tap": [
+      739,
+      463
+    ],
+    "Rows": 4
+  }
+]

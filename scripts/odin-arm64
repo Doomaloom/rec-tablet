@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $# == 2 ]] || { echo "usage: $0 <pkg-dir> <output-path>" >&2; exit 2; }
+root=$(cd "$(dirname "$0")/.." && pwd)
+cache=$root/dist/arm64
+mkdir -p "$cache" "$(dirname "$2")"
+stage=$(mktemp -d "$cache/build.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+sysroot=$stage/sysroot
+mkdir "$sysroot"
+while read -r digest path; do
+    deb=$cache/${path##*/}
+    if [[ ! -f $deb ]]; then
+        curl -fsSL --retry 3 "https://deb.debian.org/debian/$path" -o "$stage/download"
+        echo "$digest  $stage/download" | sha256sum -c -
+        mv "$stage/download" "$deb"
+    fi
+    echo "$digest  $deb" | sha256sum -c --quiet -
+    ar p "$deb" data.tar.xz | bsdtar -xf - -C "$sysroot"
+done < "$root/rewrite/arm64.lock"
+
+"$root/dist/odin-sdk/odin" build "$1" -target:linux_arm64 -microarch:cortex-a53 \
+    -build-mode:obj -use-single-module -o:speed -reloc-mode:pic -out:"$stage/main.o"
+lib=$sysroot/usr/lib/aarch64-linux-gnu
+gcc=$sysroot/usr/lib/gcc/aarch64-linux-gnu/14
+ld.lld --sysroot="$sysroot" -m aarch64elf -pie -z relro -z now \
+    --dynamic-linker=/lib/ld-linux-aarch64.so.1 -L"$lib" -L"$gcc" \
+    "$lib/Scrt1.o" "$lib/crti.o" "$gcc/crtbeginS.o" "$stage/main.o" \
+    --as-needed -l:libSDL2-2.0.so.0 -l:libGLESv2.so.2 -l:libfreetype.so.6 \
+    -l:libharfbuzz.so.0 -l:libcurl.so.4 -l:libsqlite3.so.0 -l:libm.so.6 \
+    -lgcc -l:libgcc_s.so.1 -l:libc.so.6 -lc_nonshared \
+    "$gcc/crtendS.o" "$lib/crtn.o" -o "$2"

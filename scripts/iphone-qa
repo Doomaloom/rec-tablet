@@ -12,12 +12,11 @@ if [[ -f "$CONFIG_FILE" ]]; then
     source "$CONFIG_FILE"
 fi
 
-QA_WIDTH=${QA_WIDTH:-800}
-QA_HEIGHT=${QA_HEIGHT:-480}
+QA_WIDTH=1024
+QA_HEIGHT=600
 QA_DISPLAY=${QA_DISPLAY:-90}
 QA_VNC_PORT=${QA_VNC_PORT:-5990}
 QA_WEB_PORT=${QA_WEB_PORT:-6080}
-QA_FYNE_SCALE=${QA_FYNE_SCALE:-1}
 QA_LISTEN_HOST=${QA_LISTEN_HOST:-}
 QA_PUBLIC_HOST=${QA_PUBLIC_HOST:-}
 QA_FULLSCREEN=${QA_FULLSCREEN:-0}
@@ -40,7 +39,7 @@ TLS_CERT_FILE=${QA_TLS_CERT_FILE:-$QA_DIR/credentials/novnc.crt}
 TLS_KEY_FILE=${QA_TLS_KEY_FILE:-$QA_DIR/credentials/novnc.key}
 TLS_HOST_FILE=$QA_DIR/credentials/novnc.host
 DATABASE_FILE=${QA_DATABASE:-$DATA_DIR/rec-tablet-qa/lessons.sqlite3}
-APP_BINARY=$PROJECT_DIR/dist/native/rec-tablet
+APP_BINARY=$PROJECT_DIR/dist/odin/rec-tablet
 SESSION_FILE=$RUN_DIR/session.env
 
 NOVNC_VERSION=${QA_NOVNC_VERSION:-1.7.0}
@@ -53,6 +52,8 @@ APP_PID_FILE=$RUN_DIR/app.pid
 WEBSOCKIFY_PID_FILE=$RUN_DIR/websockify.pid
 READY_FILE=$RUN_DIR/ready
 RESTART_REQUEST_FILE=$RUN_DIR/restart-app
+# Let the app drain local saves and finish its upload (up to 20 seconds).
+APP_STOP_POLLS=300  # 30 seconds at 100 ms per poll
 SYSTEMD_UNIT=${QA_SYSTEMD_UNIT:-rec-tablet-iphone-qa.service}
 
 XVNC_LOG=$LOG_DIR/xvnc.log
@@ -356,7 +357,6 @@ write_session() {
         printf 'QA_WEB_PORT=%q\n' "$QA_WEB_PORT"
         printf 'QA_LISTEN_HOST=%q\n' "$QA_LISTEN_HOST"
         printf 'QA_PUBLIC_HOST=%q\n' "$QA_PUBLIC_HOST"
-        printf 'QA_FYNE_SCALE=%q\n' "$QA_FYNE_SCALE"
         printf 'QA_FULLSCREEN=%q\n' "$QA_FULLSCREEN"
         printf 'QA_SOFTWARE_RENDERING=%q\n' "$QA_SOFTWARE_RENDERING"
         printf 'QA_TLS=%q\n' "$QA_TLS"
@@ -376,7 +376,8 @@ load_session() {
 }
 
 stop_owned_process() {
-    local role=$1 file=$2
+    local role=$1 file=$2 polls=50
+    [[ "$role" == app ]] && polls=$APP_STOP_POLLS
     [[ -s "$file" ]] || return 0
     local pid attempt
     read -r pid < "$file"
@@ -386,7 +387,7 @@ stop_owned_process() {
             return 1
         fi
         kill -TERM "$pid"
-        for attempt in {1..50}; do
+        for ((attempt=0; attempt<polls; attempt++)); do
             kill -0 "$pid" 2>/dev/null || break
             sleep 0.1
         done
@@ -448,7 +449,7 @@ start_app_process() {
         rendering_environment+=(LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe)
     fi
     setsid env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE \
-        DISPLAY=":$QA_DISPLAY" FYNE_SCALE="$QA_FYNE_SCALE" \
+        DISPLAY=":$QA_DISPLAY" SDL_VIDEODRIVER=x11 \
         XDG_DATA_HOME="$DATA_DIR" XDG_CACHE_HOME="$CACHE_DIR" XDG_CONFIG_HOME="$CONFIG_DIR" \
         "${rendering_environment[@]}" "$APP_BINARY" "${app_arguments[@]}" \
         >"$APP_LOG" 2>&1 </dev/null &
@@ -468,7 +469,8 @@ supervise_session() {
     : > "$APP_LOG"
     : > "$WEBSOCKIFY_LOG"
     rm -f "$READY_FILE"
-    trap clean_failed_start EXIT INT TERM
+    trap clean_failed_start EXIT
+    trap 'exit 0' INT TERM
 
     local xvnc_bin vnc_library_path
     xvnc_bin=$(find_tigervnc_binary Xvnc) || die "TigerVNC is not installed; run '$0 setup'"
@@ -521,11 +523,11 @@ supervise_session() {
 }
 
 build_replacement_app() {
-    require_command go
+    require_command make
     mkdir -p "$(dirname -- "$APP_BINARY")"
     local replacement="$APP_BINARY.next.$$"
     rm -f "$replacement"
-    if ! (cd "$PROJECT_DIR" && go build -trimpath -o "$replacement" ./cmd/rec-tablet); then
+    if ! make -C "$PROJECT_DIR" odin-build ODIN_OUT="$replacement"; then
         rm -f "$replacement"
         return 1
     fi
@@ -548,7 +550,7 @@ restart_app() {
     touch "$RESTART_REQUEST_FILE"
     kill -TERM "$old_pid"
 
-    for attempt in {1..150}; do
+    for ((attempt=0; attempt<APP_STOP_POLLS; attempt++)); do
         if ! unit_is_active; then
             tail -n 40 "$LOG_DIR/supervisor.log" >&2 || true
             die "the QA supervisor stopped while restarting the app"
@@ -571,13 +573,14 @@ watch_sources() {
     if ! unit_is_active; then
         start_session
     fi
-    note "watching cmd, src, go.mod, and go.sum; press Ctrl-C to stop watching"
+    note "watching Odin sources and embedded assets; press Ctrl-C to stop watching"
     inotifywait --monitor --quiet --recursive \
         --event close_write,moved_to,create,delete --format '%w%f' \
-        "$PROJECT_DIR/cmd" "$PROJECT_DIR/src" "$PROJECT_DIR/go.mod" "$PROJECT_DIR/go.sum" |
+        "$PROJECT_DIR/odin" "$PROJECT_DIR/src/shared/components/design/fonts" \
+        "$PROJECT_DIR/src/workflows/swimming/curriculum" "$PROJECT_DIR/src/workflows/swimming/repository" |
         while IFS= read -r changed_file; do
             case "$changed_file" in
-                *.go|*.json|*.png|*.svg|*.ttf|*/go.mod|*/go.sum) ;;
+                *.odin|*.sql|*.json|*.png|*.svg|*.ttf) ;;
                 *) continue ;;
             esac
             while IFS= read -r -t 0.3 newer_file; do
@@ -609,16 +612,16 @@ start_session() {
     [[ ! -e "/tmp/.X11-unix/X$QA_DISPLAY" && ! -e "/tmp/.X$QA_DISPLAY-lock" ]] || die "X display :$QA_DISPLAY is already occupied"
 
     if [[ "$QA_BUILD" == 1 ]]; then
-        note "building the native Fyne app"
-        make -C "$PROJECT_DIR" build
+        note "building the native Odin app"
+        build_replacement_app
     fi
-    [[ -x "$APP_BINARY" ]] || die "missing app binary; run 'make build' or set QA_BUILD=1"
+    [[ -x "$APP_BINARY" ]] || die "missing app binary; run 'make odin-build' or set QA_BUILD=1"
 
     write_session
     rm -f "$READY_FILE"
     : > "$LOG_DIR/supervisor.log"
     systemd-run --user --quiet --collect --unit="$SYSTEMD_UNIT" \
-        --property=Type=simple --property=Restart=no --property=KillMode=control-group \
+        --property=Type=simple --property=Restart=no --property=KillMode=mixed --property=TimeoutStopSec=50s \
         --property="StandardOutput=append:$LOG_DIR/supervisor.log" \
         --property="StandardError=append:$LOG_DIR/supervisor.log" \
         --working-directory="$PROJECT_DIR" \

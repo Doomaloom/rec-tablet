@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Local component ledger for the large-display Odin rewrite."""
+import argparse
+import csv
+import os
+from pathlib import Path
+import sqlite3
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+DB = ROOT / "dist/rewrite/tracker.sqlite3"
+MANIFEST = ROOT / "rewrite/components.tsv"
+NEXT = {
+    "planned": ("ready",),
+    "ready": ("implementing",),
+    "implementing": ("reviewing",),
+    "reviewing": ("adjudicating",),
+    "adjudicating": ("fixing", "verifying"),
+    "fixing": ("reviewing", "verifying"),
+    "verifying": ("fixing", "integrated"),
+    "integrated": ("fixing", "complete"),
+    "complete": (),
+}
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS component(
+ id TEXT PRIMARY KEY, source TEXT NOT NULL, path TEXT UNIQUE NOT NULL,
+ deps TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'planned', owner TEXT DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS event(
+ seq INTEGER PRIMARY KEY, time TEXT DEFAULT CURRENT_TIMESTAMP,
+ component TEXT REFERENCES component(id), action TEXT, detail TEXT,
+ agent TEXT, model TEXT, reasoning TEXT, revision TEXT, note TEXT
+);
+CREATE TABLE IF NOT EXISTS finding(
+ id INTEGER PRIMARY KEY REFERENCES event(seq), severity TEXT, evidence TEXT,
+ decision INTEGER REFERENCES event(seq), resolution INTEGER REFERENCES event(seq)
+);
+CREATE TABLE IF NOT EXISTS result(
+ id INTEGER PRIMARY KEY REFERENCES event(seq), kind TEXT, outcome TEXT
+);
+"""
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def seed(db):
+    with MANIFEST.open(encoding="utf-8") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    seen = set()
+    for row in rows:
+        key = row["id"]
+        if row["deps"] == "-":
+            row["deps"] = ""
+        require(key and key not in seen and row["source"] and row["path"],
+                f"invalid or duplicate component {key}")
+        require(set(row["deps"].split()) <= seen, f"{key} needs earlier dependencies")
+        seen.add(key)
+        db.execute("""INSERT INTO component(id,source,path,deps)
+                      VALUES (:id,:source,:path,:deps) ON CONFLICT(id) DO UPDATE
+                      SET deps=excluded.deps WHERE component.state='planned' """, row)
+        old = db.execute("SELECT source,path,deps FROM component WHERE id=?", (key,)).fetchone()
+        require(tuple(old) == (row["source"], row["path"], row["deps"]),
+                f"{key} changed, migrate existing ledger explicitly")
+    require(len(seen) == db.execute("SELECT count(*) FROM component").fetchone()[0],
+            "manifest removed a tracked component")
+    print(f"{len(seen)} components")
+
+
+def report(db, export):
+    if export:
+        print("# Odin rewrite\n")
+    queries = [
+        ("Components", "SELECT id,state,owner,deps,path,source FROM component ORDER BY rowid"),
+        ("Findings", """SELECT f.id,e.component,f.severity,e.detail,f.evidence,
+                        d.detail AS decision,d.note AS rationale,r.note AS resolution
+                        FROM finding f JOIN event e ON e.seq=f.id
+                        LEFT JOIN event d ON d.seq=f.decision
+                        LEFT JOIN event r ON r.seq=f.resolution ORDER BY f.id"""),
+        ("Checks", """SELECT r.id,e.component,e.revision,r.kind,r.outcome,e.note
+                      FROM result r JOIN event e ON e.seq=r.id ORDER BY r.id"""),
+        ("History (UTC)", "SELECT * FROM event ORDER BY seq"),
+    ]
+    for title, query in queries:
+        cursor = db.execute(query)
+        columns = [c[0] for c in cursor.description]
+        if not export:
+            print(*columns, sep="\t")
+            for row in cursor:
+                print(*row, sep="\t")
+            return
+        print(f"## {title}\n")
+        print("| " + " | ".join(columns) + " |")
+        print("|" + "---|" * len(columns))
+        for row in cursor:
+            fields = [str(x or "").replace("|", "&#124;").replace("\n", "<br>") for x in row]
+            print("| " + " | ".join(fields) + " |")
+        print()
+
+
+def update(db, args):
+    key = args.id
+    row = db.execute("SELECT * FROM component WHERE id=?", (key,)).fetchone()
+    require(row, f"unknown component {key}")
+    state = row["state"]
+    action = args.command
+    if action == "finding" or (action == "move" and args.detail == "adjudicating"):
+        require(args.agent != row["owner"], "review requires an independent reviewer")
+    if action == "decide" or (action == "move" and state == "adjudicating"):
+        reviewer = db.execute("""SELECT 1 FROM event WHERE component=? AND agent=?
+            AND (action='finding' OR (action='move' AND detail='adjudicating'))""",
+                              (key, args.agent)).fetchone()
+        require(args.agent != row["owner"] and not reviewer,
+                "adjudication requires an independent adjudicator")
+    event = db.execute("""INSERT INTO event(component, action, detail, agent, model,
+                         reasoning, revision, note) VALUES (?,?,?,?,?,?,?,?)""",
+                       (key, action, args.detail, args.agent, args.model,
+                        args.reasoning, args.revision, args.note)).lastrowid
+    if action == "move":
+        target = args.detail
+        require(target in NEXT[state], f"cannot move {state} to {target}")
+        if target in ("ready", "integrated", "complete"):
+            for dep in row["deps"].split():
+                status = db.execute("SELECT state FROM component WHERE id=?", (dep,)).fetchone()
+                available = NEXT.keys() - {"planned", "ready", "implementing"}
+                require(status[0] in (available if target == "ready" else {"complete"}),
+                        f"waiting for {dep}")
+        if state == "adjudicating" or target == "verifying":
+            pending = db.execute("""SELECT f.id,d.detail,f.resolution FROM finding f
+                                  JOIN event e ON e.seq=f.id LEFT JOIN event d ON d.seq=f.decision
+                                  WHERE e.component=?""", (key,))
+            for fid, decision, resolution in pending:
+                require(decision, f"decide finding {fid}")
+                if target == "verifying" and decision == "accept":
+                    require(resolution, f"resolve finding {fid}")
+        if target in ("integrated", "complete"):
+            latest = dict(db.execute("""SELECT r.kind,r.outcome FROM result r
+                JOIN event e ON e.seq=r.id WHERE e.component=? AND e.revision=?
+                AND e.seq > (SELECT max(seq) FROM event WHERE component=?
+                AND action='move' AND detail='verifying') ORDER BY e.seq""",
+                                     (key, args.revision, key)))
+            require(latest.get("test") == "pass" and "fail" not in latest.values(),
+                    "need passing tests and no failing checks for this verification and revision")
+        owner = args.agent if target == "implementing" else row["owner"]
+        db.execute("UPDATE component SET state=?,owner=? WHERE id=?", (target, owner, key))
+    elif action == "finding":
+        require(state == "reviewing", "findings require reviewing")
+        db.execute("INSERT INTO finding(id,severity,evidence) VALUES (?,?,?)",
+                   (event, args.severity, args.evidence))
+    elif action in ("decide", "resolve"):
+        item = db.execute("""SELECT d.detail,f.resolution FROM finding f
+            JOIN event e ON e.seq=f.id LEFT JOIN event d ON d.seq=f.decision
+            WHERE f.id=? AND e.component=?""", (args.number, key)).fetchone()
+        require(item, "unknown finding for component")
+        if action == "decide":
+            require(state == "adjudicating" and not item[0], "need undecided finding in adjudicating")
+            db.execute("UPDATE finding SET decision=? WHERE id=?", (event, args.number))
+        else:
+            require(state == "fixing" and item[0] == "accept" and not item[1],
+                    "need unresolved accepted finding in fixing")
+            db.execute("UPDATE finding SET resolution=? WHERE id=?", (event, args.number))
+    elif action == "check":
+        require(state != "complete", "component already complete")
+        db.execute("INSERT INTO result VALUES (?,?,?)", (event, args.detail, args.outcome))
+    print(event)
+
+
+def nonempty(value):
+    if not value.strip():
+        raise argparse.ArgumentTypeError("empty argument")
+    return value.strip()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", type=Path, default=DB)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("init", "list", "export"):
+        commands.add_parser(name)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("id")
+    common.set_defaults(detail="")
+    for name in ("agent", "model", "reasoning", "revision", "note"):
+        default = os.getenv("REWRITE_" + name.upper()) if name != "note" else None
+        common.add_argument("--" + name, type=nonempty, required=not default, default=default)
+    commands.add_parser("move", parents=[common]).add_argument("detail", choices=NEXT)
+    commands.add_parser("note", parents=[common])
+    finding = commands.add_parser("finding", parents=[common])
+    finding.add_argument("detail", type=nonempty)
+    finding.add_argument("--severity", choices=["critical", "high", "medium", "low"], required=True)
+    finding.add_argument("--evidence", type=nonempty, required=True)
+    decide = commands.add_parser("decide", parents=[common])
+    decide.add_argument("number", type=int)
+    decide.add_argument("detail", choices=["accept", "reject"])
+    commands.add_parser("resolve", parents=[common]).add_argument("number", type=int)
+    check = commands.add_parser("check", parents=[common])
+    check.add_argument("detail", choices=["test", "benchmark"])
+    check.add_argument("outcome", choices=["pass", "fail"])
+    args = parser.parse_args()
+    if args.command == "init":
+        args.db.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        require(args.db.is_file(), "run init first")
+    with sqlite3.connect(args.db, timeout=15) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        if args.command == "init":
+            db.executescript(SCHEMA)
+        read = args.command in ("list", "export")
+        db.execute("BEGIN" if read else "BEGIN IMMEDIATE")
+        if read:
+            report(db, args.command == "export")
+        elif args.command == "init":
+            seed(db)
+        else:
+            update(db, args)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, sqlite3.Error, OSError) as error:
+        sys.exit(str(error))

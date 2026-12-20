@@ -1,4 +1,5 @@
 # Native POC architecture and transfer contract
+> Historical reference for the Go implementation at `a202064`. See the [current Odin guide](../README.md) for builds and deployment.
 
 ## Boundaries
 

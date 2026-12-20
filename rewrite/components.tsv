@@ -1,0 +1,89 @@
+id	source	path	deps
+tracker	rewrite/components.tsv	scripts/rewrite-tracker	-
+reference	next/integration (large only)	scripts/capture-reference	-
+toolchain	Linux ARM64 Cortex-A53	scripts/odin-bootstrap	-
+crossbuild	Pi Zero 2 W ARM64	scripts/odin-arm64	toolchain
+probe	SDL2 KMSDRM GLES2 FreeType HarfBuzz SQLite curl	odin/probe	toolchain
+memory	Allocator ownership and lifetimes	odin/platform/memory	toolchain
+queue	next/navigation ordered save worker	odin/platform/queue	memory
+sdl	SDL2 KMSDRM touch and window	odin/platform/sdl	probe
+gles	GLES2 renderer	odin/platform/gles	sdl
+fonts	FreeType HarfBuzz text	odin/platform/fonts	gles
+sqlite	src/platform/database	odin/platform/sqlite	probe
+curl	HTTP transport	odin/platform/curl	probe
+files	src/platform/files	odin/platform/files	toolchain
+instance	src/platform/instance	odin/platform/instance	files
+curriculum	src/workflows/swimming/curriculum	odin/curriculum	toolchain
+domain	src/workflows/swimming/domain	odin/domain	curriculum
+extract	cmd/rec-tablet extract-curriculum	odin/cmd/extract_curriculum	curriculum files
+transfer	src/workflows/swimming/transfer	odin/transfer	curriculum curl
+adapt	cmd/rec-tablet adapt-rosters	odin/cmd/adapt_rosters	transfer files
+repo-store	src/workflows/swimming/repository/ schema.sql store queries records translated repository_catalog	odin/repository/store	sqlite curriculum domain
+repo-classes	src/workflows/swimming/repository/ classes lesson_plans	odin/repository/classes	repo-store transfer
+repo-attendance	src/workflows/swimming/repository/ attendance	odin/repository/attendance	repo-store repo-classes
+repo-assessment	src/workflows/swimming/repository/ assessment	odin/repository/assessment	repo-store repo-classes
+repo-feedback	src/workflows/swimming/repository/ feedback	odin/repository/feedback	repo-assessment
+repo-transfer	src/workflows/swimming/repository/ transfer	odin/repository/transfer	repo-store transfer files
+repo-sync	src/workflows/swimming/repository/ sync sync_read	odin/repository/sync	repo-transfer repo-attendance repo-assessment
+theme	src/shared/ui/ ui_theme display (large)	odin/shared/ui/theme	fonts reference
+layout	src/shared/ui/ ui_layout surface	odin/shared/ui/layout	theme
+text	src/shared/ui/ text angled_label	odin/shared/ui/text	layout
+button	src/shared/ui/ button rail_icon	odin/shared/ui/button	text
+design	src/shared/components/design	odin/shared/components/design	button
+actionbutton	src/shared/components/actionbutton	odin/shared/components/actionbutton	design
+card	src/shared/components/card	odin/shared/components/card	design
+field	src/shared/components/field	odin/shared/components/field	design
+textinput	src/shared/components/textinput	odin/shared/components/textinput	design
+modalshell	src/shared/components/modalshell	odin/shared/components/modalshell	design actionbutton textinput
+contracts	next/contracts	odin/contracts	button
+navigation	next/navigation	odin/navigation	contracts queue domain
+geometry	next/app/internal/geometry	odin/app/internal/geometry	contracts
+icons	next/app/internal/icons	odin/app/internal/icons	contracts
+background	next/app/background	odin/app/background	contracts geometry
+content	next/app/content	odin/app/content	contracts geometry
+footer	next/app/footer	odin/app/footer	contracts geometry
+header	next/app/header	odin/app/header	contracts geometry actionbutton card field modalshell textinput
+leftrail	next/app/leftrail	odin/app/leftrail	contracts geometry icons
+rightrail	next/app/rightrail	odin/app/rightrail	contracts geometry icons
+app	next/app/*.go	odin/app	contracts geometry icons background content footer header leftrail rightrail
+common	next/features/assessment/internal/common	odin/features/assessment/internal/common	contracts navigation curriculum domain
+checklist	next/features/assessment/internal/checklist	odin/features/assessment/internal/checklist	contracts common
+pagedgrid	next/features/assessment/internal/pagedgrid	odin/features/assessment/internal/pagedgrid	contracts
+panels	next/features/assessment/internal/panels	odin/features/assessment/internal/panels	contracts
+classassessment	next/features/assessment/classassessment	odin/features/assessment/classassessment	contracts checklist common pagedgrid panels
+multiassessment	next/features/assessment/multiassessment	odin/features/assessment/multiassessment	contracts checklist common pagedgrid panels
+singleassessment	next/features/assessment/singleassessment	odin/features/assessment/singleassessment	contracts checklist common pagedgrid panels actionbutton card field modalshell textinput
+skillpicker	next/features/assessment/skillpicker	odin/features/assessment/skillpicker	contracts checklist common pagedgrid panels
+timedheat	next/features/assessment/timedheat	odin/features/assessment/timedheat	contracts checklist common pagedgrid panels
+assessment	next/features/assessment/*.go	odin/features/assessment	navigation repo-assessment checklist common pagedgrid panels classassessment multiassessment singleassessment skillpicker timedheat
+roster	next/features/attendance/roster	odin/features/attendance/roster	contracts domain
+attendance	next/features/attendance/*.go	odin/features/attendance	navigation repo-attendance roster
+classlist	next/features/classes/classlist	odin/features/classes/classlist	contracts domain
+datepicker	next/features/classes/datepicker	odin/features/classes/datepicker	contracts
+lessonmenu	next/features/classes/lessonmenu	odin/features/classes/lessonmenu	contracts domain
+classes	next/features/classes/*.go	odin/features/classes	navigation repo-classes actionbutton classlist datepicker lessonmenu modalshell
+formatting	next/features/feedback/internal/formatting	odin/features/feedback/internal/formatting	contracts
+skilldetail	next/features/feedback/skilldetail	odin/features/feedback/skilldetail	contracts formatting actionbutton card field modalshell textinput navigation
+skillsummary	next/features/feedback/skillsummary	odin/features/feedback/skillsummary	contracts formatting actionbutton card field modalshell textinput navigation
+swimmerpicker	next/features/feedback/swimmerpicker	odin/features/feedback/swimmerpicker	contracts formatting domain
+feedback	next/features/feedback/*.go	odin/features/feedback	navigation repo-feedback formatting skilldetail skillsummary swimmerpicker
+lessonplan	next/features/lessonplan/*.go	odin/features/lessonplan	navigation repo-classes
+dialogs	next/features/setup/internal/dialogs	odin/features/setup/internal/dialogs	contracts actionbutton card field modalshell textinput
+filetransfer	next/features/setup/filetransfer	odin/features/setup/filetransfer	contracts dialogs actionbutton card field modalshell textinput
+sessionsharing	next/features/setup/sessionsharing	odin/features/setup/sessionsharing	contracts dialogs actionbutton card field modalshell textinput
+login	next/features/login/*.go	odin/features/login	contracts actionbutton design field modalshell textinput
+preview	Standalone login smoke and input loop	odin/preview	login
+setup	next/features/setup/*.go	odin/features/setup	navigation transfer dialogs filetransfer sessionsharing
+workflow	next/controller.go navigation.go	odin/workflow	assessment attendance feedback classes lessonplan setup login
+profiles	next/runtime/profiles.go	odin/runtime/profiles	instance repo-store
+session	next/runtime/session.go sync_status.go	odin/runtime/session	profiles repo-sync workflow
+runtime	next/runtime/app.go desktop.go headless.go	odin/runtime/host	app session
+cli	cmd/rec-tablet	odin/cmd/rec_tablet	runtime adapt extract
+integration	next/integration large flows	odin/tests/integration	cli crossbuild reference
+package	Pi Zero 2 W deployment	odin/packaging	integration
+audit-memory	Peak RSS and allocation churn	odin/bench/memory	integration
+audit-workflow	Large workflow response times	odin/bench/workflow	integration
+audit-render	frame times	odin/bench/render	integration
+audit-input	next/features/attendance/attendance_benchmark_test.go	odin/bench/input	integration
+audit-storage	SQLite FULL writes and queue drain	odin/bench/storage	integration
+audit-device	Pi Zero 2 W KMSDRM end-to-end	odin/bench/device	integration

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+[[ $# == 2 ]] || { echo "usage: $0 <amd64|arm64> <already-built-binary>" >&2; exit 2; }
+case $1 in
+    amd64) machine='Advanced Micro Devices X86-64' ;;
+    arm64) machine=AArch64 ;;
+    *) echo "Unsupported architecture: $1" >&2; exit 2 ;;
+esac
+root=$(cd "$(dirname "$0")/../.." && pwd)
+out=$root/dist/native
+mkdir -p "$out"
+stage=$(mktemp -d "$out/package.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+usr=$stage/usr
+install -Dm755 -- "$2" "$usr/bin/rec-tablet"
+header=$(readelf -h "$usr/bin/rec-tablet")
+if ! grep -Eq "Machine: +$machine$" <<<"$header" ||
+   ! grep -Eiq 'Type: +(EXEC|DYN).*executable' <<<"$header"; then
+    echo "Expected a Linux $1 executable: $2" >&2
+    exit 1
+fi
+install -Dm644 "$root/packaging/rec-tablet.desktop" "$usr/share/applications/rec-tablet.desktop"
+install -Dm644 "$root/packaging/rec-tablet.svg" "$usr/share/icons/hicolor/scalable/apps/rec-tablet.svg"
+install -Dm644 "$root/docs/device-trial.md" "$usr/share/doc/rec-tablet/device-trial.md"
+install -Dm644 "$root/src/shared/components/design/fonts/OFL.txt" "$usr/share/doc/rec-tablet/OFL.txt"
+archive=rec-tablet-linux-$1.tar.gz
+tar --owner=0 --group=0 --mode='u+rwX,go+rX,go-w' -C "$stage" -czf "$stage/$archive" usr
+mv -f "$stage/$archive" "$out/$archive"
+echo "$out/$archive"

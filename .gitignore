@@ -24,3 +24,6 @@ dist
 *.sqlite3-shm
 *.sqlite3-wal
 *.sqlite3.go.lock
+
+# Local review tracker tests
+/rewrite/__pycache__/

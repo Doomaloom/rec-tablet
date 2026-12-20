@@ -1,0 +1,12 @@
+goos: linux
+goarch: amd64
+pkg: rectablet/next/features/attendance
+cpu: AMD Ryzen 5 3600 6-Core Processor
+BenchmarkAttendanceTap/full-screen-12         	    2872	    375373 ns/op	  112126 B/op	    3700 allocs/op
+BenchmarkAttendanceTap/full-screen-12         	    3147	    387633 ns/op	  112038 B/op	    3700 allocs/op
+BenchmarkAttendanceTap/full-screen-12         	    3230	    375531 ns/op	  111606 B/op	    3697 allocs/op
+BenchmarkAttendanceTap/single-button-12       	  198141	      6107 ns/op	    1072 B/op	      64 allocs/op
+BenchmarkAttendanceTap/single-button-12       	  197998	      5901 ns/op	    1072 B/op	      64 allocs/op
+BenchmarkAttendanceTap/single-button-12       	  198763	      5908 ns/op	    1072 B/op	      64 allocs/op
+PASS
+ok  	rectablet/next/features/attendance	7.541s

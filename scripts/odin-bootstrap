@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $(uname -sm) == "Linux x86_64" ]] || { echo "Requires Linux x86_64" >&2; exit 1; }
+release=dev-2026-12
+version=$release-nightly:709b1cf
+archive=odin-linux-amd64-$release.tar.gz
+digest=ba6a84b22abf05827792352b859a573ddca5c25c7fd1743ca9194609b11fec01
+mkdir -p dist
+cd dist
+stage=$(mktemp -d ./odin-stage.XXXXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+if [[ ! -f $archive ]]; then
+    curl -fsSL --retry 3 "https://github.com/odin-lang/Odin/releases/download/$release/$archive" -o "$stage/$archive"
+    echo "$digest  $stage/$archive" | sha256sum -c -
+    mv "$stage/$archive" .
+fi
+echo "$digest  $archive" | sha256sum -c -
+if [[ ! -e odin-sdk ]]; then
+    tar -xzf "$archive" --strip-components=1 -C "$stage"
+    mv -T "$stage" odin-sdk
+fi
+actual=$(./odin-sdk/odin version)
+echo "$actual"
+[[ $actual == *" version $version" ]] || { echo "Move dist/odin-sdk aside and rerun to install $version" >&2; exit 1; }
