@@ -8,8 +8,17 @@ panel vendor's instructions. Enable full VC4 KMS and check that the connected
 display advertises 1024 × 600 as its preferred mode. The app uses SDL2
 KMSDRM, EGL and OpenGL ES 2 directly from the local console.
 
-Copy `rec-tablet-linux-arm64.tar.gz` to the Pi. From the directory containing
-the archive, run the following as the local console user.
+From the repository root on the Pi's local console, run `./rec-tablet-pi`.
+This is the complete launch command for the checkout. To isolate test data,
+use `./rec-tablet-pi --database "$PWD/trial.sqlite3"`. Allow 200 MiB of free
+space for the first launch. The launcher unpacks the graphics runtime under
+`$XDG_CACHE_HOME/rec-tablet` or `~/.cache/rec-tablet`.
+
+### Alternative for the thin release archive
+
+Only use these installation steps if deploying the separate
+`rec-tablet-linux-arm64.tar.gz` archive without the bundled runtime.
+From the directory containing the archive, run the following as the local console user.
 
 ```sh
 dpkg --print-architecture   # expect arm64

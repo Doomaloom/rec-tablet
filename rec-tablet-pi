@@ -1,0 +1,42 @@
+#!/bin/bash
+set -euo pipefail
+
+bundle=$(dirname -- "$(readlink -f -- "$0")")/pi
+cache=${XDG_CACHE_HOME:-"$HOME/.cache"}/rec-tablet
+read -r digest filename < "$bundle/runtime.sha256"
+if [[ ! $digest =~ ^[0-9a-f]{64}$ || $filename != runtime.tar.xz ]]; then
+    echo "Invalid Pi runtime checksum file" >&2
+    exit 1
+fi
+runtime=$cache/$digest
+
+if [[ ! -d $runtime ]]; then
+    (
+        umask 077
+        mkdir -p -- "$cache"
+        exec 9>"$cache/.install.lock"
+        flock 9
+        [[ ! -d $runtime ]] || exit 0
+
+        printf '%s  %s\n' "$digest" "$bundle/runtime.tar.xz" | sha256sum --check --status || {
+            echo "Pi runtime checksum verification failed" >&2
+            exit 1
+        }
+        staging=$(mktemp -d "$cache/.runtime.XXXXXXXX")
+        trap 'rm -rf -- "$staging"' EXIT
+        tar -xJf "$bundle/runtime.tar.xz" -C "$staging"
+        mv -T -- "$staging" "$runtime"
+    )
+fi
+
+export LD_LIBRARY_PATH="$runtime/lib:$runtime/lib/pulseaudio${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LIBGL_DRIVERS_PATH="$runtime/lib/dri"
+export GBM_BACKENDS_PATH="$runtime/lib/gbm"
+export __EGL_VENDOR_LIBRARY_FILENAMES="$runtime/egl/50_mesa.json"
+export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm}
+
+case ${1-} in
+    adapt-rosters|extract-curriculum) ;;
+    *) set -- --fullscreen "$@" ;;
+esac
+exec "$bundle/rec-tablet" "$@"

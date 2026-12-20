@@ -17,6 +17,8 @@ vet: odin-sdk
 	bash -n scripts/odin-bootstrap
 	bash -n scripts/odin-arm64
 	bash -n odin/packaging/package
+	bash -n odin/packaging/pi-runtime
+	bash -n rec-tablet-pi
 
 smoke: build
 	mkdir -p dist/native/smoke
@@ -60,6 +62,11 @@ odin-package: odin-build
 
 odin-pi-package: odin-arm64
 	./odin/packaging/package arm64 dist/odin/rec-tablet-arm64
+
+.PHONY: pi-bundle
+pi-bundle: odin-arm64
+	./odin/packaging/pi-runtime
+	install -m755 dist/odin/rec-tablet-arm64 pi/rec-tablet
 
 odin-integration: odin-sdk
 	mkdir -p dist/odin

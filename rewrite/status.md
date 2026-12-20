@@ -92,6 +92,8 @@
 | audit-storage | complete | perf_storage | integration | odin/bench/storage | SQLite FULL writes and queue drain |
 | audit-device | complete | perf_memory | integration | odin/bench/device | Pi Zero 2 W KMSDRM end-to-end |
 | preview | complete | graphics | login | odin/preview | Standalone login smoke and input loop |
+| pi-runtime | complete | pi_runtime | package | odin/packaging/pi-runtime | Offline Pi OS Lite shared libraries |
+| pi-launcher | complete | pi_launcher | package | rec-tablet-pi | One command Pi launch |
 
 ## Findings
 
@@ -146,6 +148,8 @@
 | 904 | session | high | Retain startup error after cleanup | session.init returns data from deallocated scratch on invalid schema | accept | Confirmed temporary lifetime and shutdown ordering defects | Cloned errors before temporary storage cleanup. Malformed schema regression passes. |
 | 905 | package | medium | Stop QA app before closing its display | Control group sends termination to Xvnc concurrently | accept | Confirmed temporary lifetime and shutdown ordering defects | QA sends TERM to supervisor first and allows 50 seconds for clean shutdown |
 | 930 | audit-workflow | high | Single and Multi are unreachable by touch on ordinary skills | Both Go and Odin large picker open class on tap. Bind hold on enabled normal skill rows to select_row and tick hold. | accept | Large picker bypasses header, allow 2-second hold to enter mode selection, preserving Class tap and timed skills | Added 2s picker hold with touch-path tests for ordinary, timed and Multi. All 11 assessment tests passed. |
+| 985 | pi-launcher | high | Point libgbm to the bundled GBM backend | Mesa searches a system directory by default. Export GBM_BACKENDS_PATH for KMSDRM. | accept | The default system GBM directory is absent from Lite | Launcher exports private GBM backend directory |
+| 986 | pi-runtime | high | Require dri_gbm.so in package checks | Mesa loads lib/gbm/dri_gbm.so dynamically for direct display. | accept | Check the backend on every repackage | Builder requires libgbm.so.1 and gbm/dri_gbm.so |
 
 ## Checks
 
@@ -243,6 +247,8 @@
 | 972 | audit-storage | a202064+3d8178ef7c51 | benchmark | pass | Optimized WAL FULL with 1024 records median 1.113ms targeted vs 9.218ms full over 20 samples each |
 | 973 | audit-storage | a202064+3d8178ef7c51 | test | pass | Linked roster reconciliation, immutable frozen operations and durability assertions passed |
 | 976 | audit-device | a202064+3d8178ef7c51 | test | pass | Build review only. AArch64 PIE verified with correct dynamic loader and libraries. Pi Zero 2 W input, display, RAM and timing checks pending per docs/device-trial.md |
+| 1001 | pi-runtime | 003fe67+1aa96f04e92f | test | pass | make pi-bundle vet, reproducible hashes, QEMU Cortex-A53 library loading and KMSDRM enumeration, two offscreen logins, CLI comparison. Physical hardware pending. |
+| 1004 | pi-launcher | 003fe67+1aa96f04e92f | test | pass | make pi-bundle vet, reproducible hashes, QEMU Cortex-A53 library loading and KMSDRM enumeration, two offscreen logins, CLI comparison. Physical hardware pending. |
 
 ## History (UTC)
 
@@ -1226,3 +1232,31 @@
 | 976 | 2026-12-20 04:14:03 | audit-device | check | test | root | codex | default | a202064+3d8178ef7c51 | Build review only. AArch64 PIE verified with correct dynamic loader and libraries. Pi Zero 2 W input, display, RAM and timing checks pending per docs/device-trial.md |
 | 977 | 2026-12-20 04:14:03 | audit-device | move | integrated | root | codex | default | a202064+3d8178ef7c51 | Verified against completed dependencies in the Odin release build |
 | 978 | 2026-12-20 04:14:04 | audit-device | move | complete | root | codex | default | a202064+3d8178ef7c51 | Closed after independent adjudication and host checks |
+| 979 | 2026-12-20 04:48:36 | pi-runtime | move | ready | pi_runtime | gpt-6.3-astra | low | 003fe67+worktree | Work assigned |
+| 980 | 2026-12-20 04:48:36 | pi-runtime | move | implementing | pi_runtime | gpt-6.3-astra | low | 003fe67+worktree | Pack pinned ARM64 libraries missing on Lite into a reproducible runtime archive |
+| 981 | 2026-12-20 04:48:36 | pi-launcher | move | ready | pi_launcher | gpt-6.3-astra | low | 003fe67+worktree | Work assigned |
+| 982 | 2026-12-20 04:48:36 | pi-launcher | move | implementing | pi_launcher | gpt-6.3-astra | low | 003fe67+worktree | Cache and run ARM64 app offline from current checkout |
+| 983 | 2026-12-20 04:48:36 | pi-runtime | move | reviewing | pi_runtime | gpt-6.3-astra | low | 003fe67+worktree | Runtime produced with verified hashes and 42 license notices |
+| 984 | 2026-12-20 04:48:36 | pi-launcher | move | reviewing | pi_launcher | gpt-6.3-astra | low | 003fe67+worktree | Bash launcher verified for locking and CLI handling |
+| 985 | 2026-12-20 04:48:48 | pi-launcher | finding | Point libgbm to the bundled GBM backend | pi_review | gpt-6.3-astra | max | 003fe67+worktree | Independent code review |
+| 986 | 2026-12-20 04:48:48 | pi-runtime | finding | Require dri_gbm.so in package checks | pi_review | gpt-6.3-astra | max | 003fe67+worktree | Independent code review |
+| 987 | 2026-12-20 04:48:48 | pi-runtime | move | adjudicating | pi_review | gpt-6.3-astra | max | 003fe67+worktree | Review finished, 1 findings |
+| 988 | 2026-12-20 04:48:48 | pi-launcher | move | adjudicating | pi_review | gpt-6.3-astra | max | 003fe67+worktree | Review finished, 1 findings |
+| 989 | 2026-12-20 04:49:18 | pi-launcher | decide | accept | pi_decision | gpt-6.3-astra | max | 003fe67+worktree | The default system GBM directory is absent from Lite |
+| 990 | 2026-12-20 04:49:18 | pi-runtime | decide | accept | pi_decision | gpt-6.3-astra | max | 003fe67+worktree | Check the backend on every repackage |
+| 991 | 2026-12-20 04:49:18 | pi-launcher | move | fixing | pi_decision | gpt-6.3-astra | max | 003fe67+worktree | Set the private GBM backend path |
+| 992 | 2026-12-20 04:49:18 | pi-runtime | move | fixing | pi_decision | gpt-6.3-astra | max | 003fe67+worktree | Check the driver required for KMSDRM |
+| 993 | 2026-12-20 04:49:42 | pi-launcher | resolve |  | pi_launcher | gpt-6.3-astra | low | 003fe67+worktree | Launcher exports private GBM backend directory |
+| 994 | 2026-12-20 04:49:42 | pi-runtime | resolve |  | pi_runtime | gpt-6.3-astra | low | 003fe67+worktree | Builder requires libgbm.so.1 and gbm/dri_gbm.so |
+| 995 | 2026-12-20 04:49:42 | pi-launcher | move | reviewing | pi_launcher | gpt-6.3-astra | low | 003fe67+worktree | Check GBM path |
+| 996 | 2026-12-20 04:49:42 | pi-runtime | move | reviewing | pi_runtime | gpt-6.3-astra | low | 003fe67+worktree | Check backend presence |
+| 997 | 2026-12-20 04:49:49 | pi-runtime | move | adjudicating | pi_review | gpt-6.3-astra | max | 003fe67+worktree | Review finished, 0 findings |
+| 998 | 2026-12-20 04:49:49 | pi-launcher | move | adjudicating | pi_review | gpt-6.3-astra | max | 003fe67+worktree | Review finished, 0 findings |
+| 999 | 2026-12-20 04:50:14 | pi-runtime | move | verifying | pi_decision | gpt-6.3-astra | max | 003fe67+worktree | Package now requires GBM and backend. Driver present and shell syntax passed |
+| 1000 | 2026-12-20 04:50:14 | pi-launcher | move | verifying | pi_decision | gpt-6.3-astra | max | 003fe67+worktree | Launcher exports the correct custom GBM path |
+| 1001 | 2026-12-20 04:50:34 | pi-runtime | check | test | root | codex | default | 003fe67+1aa96f04e92f | make pi-bundle vet, reproducible hashes, QEMU Cortex-A53 library loading and KMSDRM enumeration, two offscreen logins, CLI comparison. Physical hardware pending. |
+| 1002 | 2026-12-20 04:50:34 | pi-runtime | move | integrated | root | codex | default | 003fe67+1aa96f04e92f | Tested offline using cache created from the committed runtime archive |
+| 1003 | 2026-12-20 04:50:34 | pi-runtime | move | complete | root | codex | default | 003fe67+1aa96f04e92f | Both reviews and emulated checks passed |
+| 1004 | 2026-12-20 04:50:34 | pi-launcher | check | test | root | codex | default | 003fe67+1aa96f04e92f | make pi-bundle vet, reproducible hashes, QEMU Cortex-A53 library loading and KMSDRM enumeration, two offscreen logins, CLI comparison. Physical hardware pending. |
+| 1005 | 2026-12-20 04:50:34 | pi-launcher | move | integrated | root | codex | default | 003fe67+1aa96f04e92f | Tested offline using cache created from the committed runtime archive |
+| 1006 | 2026-12-20 04:50:35 | pi-launcher | move | complete | root | codex | default | 003fe67+1aa96f04e92f | Both reviews and emulated checks passed |

@@ -87,3 +87,5 @@ audit-render	frame times	odin/bench/render	integration
 audit-input	next/features/attendance/attendance_benchmark_test.go	odin/bench/input	integration
 audit-storage	SQLite FULL writes and queue drain	odin/bench/storage	integration
 audit-device	Pi Zero 2 W KMSDRM end-to-end	odin/bench/device	integration
+pi-runtime	Offline Pi OS Lite shared libraries	odin/packaging/pi-runtime	package
+pi-launcher	One command Pi launch	rec-tablet-pi	package

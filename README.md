@@ -2,7 +2,17 @@
 
 Rec Tablet is an offline lesson companion for swim instructors. Its native Odin application uses a single 1024 × 600 landscape layout for the 10.1-inch touchscreen. The deployment target is a Raspberry Pi Zero 2 W running 64-bit Raspberry Pi OS Lite with SDL2 KMSDRM and OpenGL ES 2.
 
-## Build and run
+## Run on Raspberry Pi OS Lite
+
+From the repository root on the Pi's local console, run
+
+```sh
+./rec-tablet-pi
+```
+
+This starts the prebuilt ARM64 app fullscreen on 64-bit Raspberry Pi OS Lite Trixie with a configured KMS display and touch controller. Keep the `pi/` directory beside the launcher. The first run verifies and unpacks the bundled libraries into the user cache. Allow about 200 MiB of free space. Subsequent launches reuse the cache. Launch requires no package installation, build tools, administrator privileges or internet access. Instructor login still requires the sharing server.
+
+## Build and run on desktop
 
 On an x86-64 Linux development machine, install Make, Bash, curl, GNU coreutils, tar, gzip, a C compiler and linker, and development libraries for SDL2, GLESv2, FreeType, HarfBuzz, SQLite and libcurl. Headless tests use Mesa software rendering and local HTTP test servers. The review tracker uses Python 3.9+ with SQLite. The app needs no Python runtime.
 
@@ -22,6 +32,7 @@ The first build downloads and verifies the [pinned compiler](rewrite/toolchain.m
 | `make bench` | Optimized attendance and rendering measurements |
 | `make package` | Linux x86-64 archive under `dist/native/` |
 | `make package-arm64` | Pi archive at `dist/native/rec-tablet-linux-arm64.tar.gz` |
+| `make pi-bundle` | Refresh the checked-in Pi executable and offline runtime on the development machine |
 | `make odin-pi-probe` | Direct display and touch probe at `dist/odin/probe-arm64` |
 
 The [ARM64 build guide](rewrite/arm64.md) lists cross-linker and sysroot requirements. Follow the [device trial](docs/device-trial.md) to install the runtime dependencies and test the physical display, touch controller and local database. [Remote QA](docs/iphone-qa.md) runs the desktop app on an isolated X server.
