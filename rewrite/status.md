@@ -94,6 +94,9 @@
 | preview | complete | graphics | login | odin/preview | Standalone login smoke and input loop |
 | pi-runtime | complete | pi_runtime | package | odin/packaging/pi-runtime | Offline Pi OS Lite shared libraries |
 | pi-launcher | complete | pi_launcher | package | rec-tablet-pi | One command Pi launch |
+| armhf-launch | complete | armhf_launch | pi-launcher | odin/packaging/test-pi-launcher | Pi OS user architecture selection |
+| armhf-fonts | complete | armhf_fonts | fonts | odin/platform/fonts/cache.odin | 32-bit text cache index |
+| armhf-build | complete | armhf_build | pi-runtime crossbuild | pi/armhf | ARM hard-float cross-build and offline libraries |
 
 ## Findings
 
@@ -150,6 +153,7 @@
 | 930 | audit-workflow | high | Single and Multi are unreachable by touch on ordinary skills | Both Go and Odin large picker open class on tap. Bind hold on enabled normal skill rows to select_row and tick hold. | accept | Large picker bypasses header, allow 2-second hold to enter mode selection, preserving Class tap and timed skills | Added 2s picker hold with touch-path tests for ordinary, timed and Multi. All 11 assessment tests passed. |
 | 985 | pi-launcher | high | Point libgbm to the bundled GBM backend | Mesa searches a system directory by default. Export GBM_BACKENDS_PATH for KMSDRM. | accept | The default system GBM directory is absent from Lite | Launcher exports private GBM backend directory |
 | 986 | pi-runtime | high | Require dri_gbm.so in package checks | Mesa loads lib/gbm/dri_gbm.so dynamically for direct display. | accept | Check the backend on every repackage | Builder requires libgbm.so.1 and gbm/dri_gbm.so |
+| 1016 | armhf-build | low | Document ARM32 toolchain, user architecture and supported CPU | Readme, build and trial guides and source list still describe only ARM64. | accept | Identify both runtime locks and document the Clang requirement for 32-bit builds | Updated instructions for Trixie, Cortex-A53, both runtime locks and Clang |
 
 ## Checks
 
@@ -249,6 +253,9 @@
 | 976 | audit-device | a202064+3d8178ef7c51 | test | pass | Build review only. AArch64 PIE verified with correct dynamic loader and libraries. Pi Zero 2 W input, display, RAM and timing checks pending per docs/device-trial.md |
 | 1001 | pi-runtime | 003fe67+1aa96f04e92f | test | pass | make pi-bundle vet, reproducible hashes, QEMU Cortex-A53 library loading and KMSDRM enumeration, two offscreen logins, CLI comparison. Physical hardware pending. |
 | 1004 | pi-launcher | 003fe67+1aa96f04e92f | test | pass | make pi-bundle vet, reproducible hashes, QEMU Cortex-A53 library loading and KMSDRM enumeration, two offscreen logins, CLI comparison. Physical hardware pending. |
+| 1026 | armhf-build | af2f0fb+7e391350718f | test | pass | make test and vet, 88 Odin tests, 5 tracker tests and launcher selection tests. Both QEMU builds rendered identical login PNGs and passed CLI comparisons. ARM32 replay passed 15 steps over 3 sessions. Physical display and touch pending. |
+| 1029 | armhf-launch | af2f0fb+7e391350718f | test | pass | make test and vet, 88 Odin tests, 5 tracker tests and launcher selection tests. Both QEMU builds rendered identical login PNGs and passed CLI comparisons. ARM32 replay passed 15 steps over 3 sessions. Physical display and touch pending. |
+| 1032 | armhf-fonts | af2f0fb+7e391350718f | test | pass | make test and vet, 88 Odin tests, 5 tracker tests and launcher selection tests. Both QEMU builds rendered identical login PNGs and passed CLI comparisons. ARM32 replay passed 15 steps over 3 sessions. Physical display and touch pending. |
 
 ## History (UTC)
 
@@ -1260,3 +1267,31 @@
 | 1004 | 2026-12-20 04:50:34 | pi-launcher | check | test | root | codex | default | 003fe67+1aa96f04e92f | make pi-bundle vet, reproducible hashes, QEMU Cortex-A53 library loading and KMSDRM enumeration, two offscreen logins, CLI comparison. Physical hardware pending. |
 | 1005 | 2026-12-20 04:50:34 | pi-launcher | move | integrated | root | codex | default | 003fe67+1aa96f04e92f | Tested offline using cache created from the committed runtime archive |
 | 1006 | 2026-12-20 04:50:35 | pi-launcher | move | complete | root | codex | default | 003fe67+1aa96f04e92f | Both reviews and emulated checks passed |
+| 1007 | 2026-12-20 05:04:13 | armhf-launch | move | ready | armhf_launch | gpt-6.3-astra | low | af2f0fb+worktree | Work assigned |
+| 1008 | 2026-12-20 05:04:13 | armhf-launch | move | implementing | armhf_launch | gpt-6.3-astra | low | af2f0fb+worktree | Select armhf or arm64 by OS package architecture |
+| 1009 | 2026-12-20 05:04:13 | armhf-fonts | move | ready | armhf_fonts | gpt-6.3-astra | low | af2f0fb+worktree | Work assigned |
+| 1010 | 2026-12-20 05:04:13 | armhf-fonts | move | implementing | armhf_fonts | gpt-6.3-astra | low | af2f0fb+worktree | Fix negative high-bit hash under 32-bit Odin |
+| 1011 | 2026-12-20 05:04:13 | armhf-build | move | ready | armhf_build | gpt-6.3-astra | low | af2f0fb+worktree | Work assigned |
+| 1012 | 2026-12-20 05:04:13 | armhf-build | move | implementing | armhf_build | gpt-6.3-astra | low | af2f0fb+worktree | Add Cortex-A53 armhf binary and companion libraries |
+| 1013 | 2026-12-20 05:04:13 | armhf-launch | move | reviewing | armhf_launch | gpt-6.3-astra | low | af2f0fb+worktree | Checked both OS layouts and mixed kernel and user architecture |
+| 1014 | 2026-12-20 05:04:13 | armhf-fonts | move | reviewing | armhf_fonts | gpt-6.3-astra | low | af2f0fb+worktree | Fixed signed narrowing before cache lookup and added regression |
+| 1015 | 2026-12-20 05:04:13 | armhf-build | move | reviewing | armhf_build | gpt-6.3-astra | low | af2f0fb+worktree | Use Odin IR and Clang for optimized 32-bit builds to avoid LLVM 20 assertion |
+| 1016 | 2026-12-20 05:05:23 | armhf-build | finding | Document ARM32 toolchain, user architecture and supported CPU | armhf_review | gpt-6.3-astra | max | af2f0fb+worktree | Independent code review |
+| 1017 | 2026-12-20 05:05:23 | armhf-launch | move | adjudicating | armhf_review | gpt-6.3-astra | max | af2f0fb+worktree | Review finished, 0 findings |
+| 1018 | 2026-12-20 05:05:23 | armhf-fonts | move | adjudicating | armhf_review | gpt-6.3-astra | max | af2f0fb+worktree | Review finished, 0 findings |
+| 1019 | 2026-12-20 05:05:23 | armhf-build | move | adjudicating | armhf_review | gpt-6.3-astra | max | af2f0fb+worktree | Review finished, 1 findings |
+| 1020 | 2026-12-20 05:05:31 | armhf-build | decide | accept | armhf_decision | gpt-6.3-astra | max | af2f0fb+worktree | Identify both runtime locks and document the Clang requirement for 32-bit builds |
+| 1021 | 2026-12-20 05:05:32 | armhf-build | move | fixing | armhf_decision | gpt-6.3-astra | max | af2f0fb+worktree | Documentation update only |
+| 1022 | 2026-12-20 05:05:32 | armhf-build | resolve |  | root | codex | default | af2f0fb+worktree | Updated instructions for Trixie, Cortex-A53, both runtime locks and Clang |
+| 1023 | 2026-12-20 05:05:32 | armhf-build | move | verifying | armhf_decision | gpt-6.3-astra | max | af2f0fb+worktree | Verified ARM EABI hard float, loader, libraries and checksum |
+| 1024 | 2026-12-20 05:05:32 | armhf-launch | move | verifying | armhf_decision | gpt-6.3-astra | max | af2f0fb+worktree | Launcher tests passed for both layouts |
+| 1025 | 2026-12-20 05:05:32 | armhf-fonts | move | verifying | armhf_decision | gpt-6.3-astra | max | af2f0fb+worktree | All 4 host font tests pass, high-bit hash reduced before cast |
+| 1026 | 2026-12-20 05:05:42 | armhf-build | check | test | root | codex | default | af2f0fb+7e391350718f | make test and vet, 88 Odin tests, 5 tracker tests and launcher selection tests. Both QEMU builds rendered identical login PNGs and passed CLI comparisons. ARM32 replay passed 15 steps over 3 sessions. Physical display and touch pending. |
+| 1027 | 2026-12-20 05:05:42 | armhf-build | move | integrated | root | codex | default | af2f0fb+7e391350718f | Verified both releases with Trixie manifest-based test libraries |
+| 1028 | 2026-12-20 05:05:42 | armhf-build | move | complete | root | codex | default | af2f0fb+7e391350718f | Independent review and verification complete |
+| 1029 | 2026-12-20 05:05:43 | armhf-launch | check | test | root | codex | default | af2f0fb+7e391350718f | make test and vet, 88 Odin tests, 5 tracker tests and launcher selection tests. Both QEMU builds rendered identical login PNGs and passed CLI comparisons. ARM32 replay passed 15 steps over 3 sessions. Physical display and touch pending. |
+| 1030 | 2026-12-20 05:05:43 | armhf-launch | move | integrated | root | codex | default | af2f0fb+7e391350718f | Verified both releases with Trixie manifest-based test libraries |
+| 1031 | 2026-12-20 05:05:43 | armhf-launch | move | complete | root | codex | default | af2f0fb+7e391350718f | Independent review and verification complete |
+| 1032 | 2026-12-20 05:05:43 | armhf-fonts | check | test | root | codex | default | af2f0fb+7e391350718f | make test and vet, 88 Odin tests, 5 tracker tests and launcher selection tests. Both QEMU builds rendered identical login PNGs and passed CLI comparisons. ARM32 replay passed 15 steps over 3 sessions. Physical display and touch pending. |
+| 1033 | 2026-12-20 05:05:43 | armhf-fonts | move | integrated | root | codex | default | af2f0fb+7e391350718f | Verified both releases with Trixie manifest-based test libraries |
+| 1034 | 2026-12-20 05:05:43 | armhf-fonts | move | complete | root | codex | default | af2f0fb+7e391350718f | Independent review and verification complete |

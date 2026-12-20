@@ -9,6 +9,7 @@ run: build
 
 test: odin-test odin-integration
 	python3 rewrite/test_tracker.py
+	./odin/packaging/test-pi-launcher
 
 vet: odin-sdk
 	dist/odin-sdk/odin check odin/cmd/rec_tablet -vet
@@ -46,14 +47,14 @@ odin-sdk:
 	./scripts/odin-bootstrap
 
 ODIN_OUT ?= dist/odin/rec-tablet
-.PHONY: odin-build odin-arm64 odin-integration odin-bench
+.PHONY: odin-build odin-arm64 odin-armhf odin-integration odin-bench
 
 odin-build: odin-sdk
 	mkdir -p "$(dir $(ODIN_OUT))"
 	dist/odin-sdk/odin build odin/cmd/rec_tablet -o:speed -out:"$(ODIN_OUT)"
 
-odin-arm64: odin-sdk
-	./scripts/odin-arm64 odin/cmd/rec_tablet dist/odin/rec-tablet-arm64
+odin-arm64 odin-armhf: odin-%: odin-sdk
+	./scripts/odin-arm64 odin/cmd/rec_tablet dist/odin/rec-tablet-$* $*
 
 .PHONY: odin-package odin-pi-package
 
@@ -63,10 +64,14 @@ odin-package: odin-build
 odin-pi-package: odin-arm64
 	./odin/packaging/package arm64 dist/odin/rec-tablet-arm64
 
-.PHONY: pi-bundle
+.PHONY: pi-bundle pi-bundle-armhf
 pi-bundle: odin-arm64
 	./odin/packaging/pi-runtime
 	install -m755 dist/odin/rec-tablet-arm64 pi/rec-tablet
+
+pi-bundle-armhf: odin-armhf
+	./odin/packaging/pi-runtime armhf
+	install -m755 dist/odin/rec-tablet-armhf pi/armhf/rec-tablet
 
 odin-integration: odin-sdk
 	mkdir -p dist/odin

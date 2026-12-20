@@ -1,8 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 2 ]] || { echo "usage: $0 <pkg-dir> <output-path>" >&2; exit 2; }
+usage() { echo "usage: $0 <pkg-dir> <output-path> [arm64|armhf]" >&2; exit 2; }
+[[ $# == 2 || $# == 3 ]] || usage
+arch=${3-arm64}
+loader_lib=()
+case $arch in
+    arm64)
+        target=linux_arm64
+        triplet=aarch64-linux-gnu
+        emulation=aarch64elf
+        loader=/lib/ld-linux-aarch64.so.1
+        ;;
+    armhf)
+        target=linux_arm32
+        triplet=arm-linux-gnueabihf
+        emulation=armelf_linux_eabi
+        loader=/lib/ld-linux-armhf.so.3
+        # ARM32 resolves __tls_get_addr through the dynamic loader.
+        loader_lib=(-l:"${loader##*/}")
+        ;;
+    *) usage ;;
+esac
 root=$(cd "$(dirname "$0")/.." && pwd)
-cache=$root/dist/arm64
+cache=$root/dist/$arch
 mkdir -p "$cache" "$(dirname "$2")"
 stage=$(mktemp -d "$cache/build.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
@@ -17,16 +37,24 @@ while read -r digest path; do
     fi
     echo "$digest  $deb" | sha256sum -c --quiet -
     ar p "$deb" data.tar.xz | bsdtar -xf - -C "$sysroot"
-done < "$root/rewrite/arm64.lock"
+done < "$root/rewrite/$arch.lock"
 
-"$root/dist/odin-sdk/odin" build "$1" -target:linux_arm64 -microarch:cortex-a53 \
-    -build-mode:obj -use-single-module -o:speed -reloc-mode:pic -out:"$stage/main.o"
-lib=$sysroot/usr/lib/aarch64-linux-gnu
-gcc=$sysroot/usr/lib/gcc/aarch64-linux-gnu/14
-ld.lld --sysroot="$sysroot" -m aarch64elf -pie -z relro -z now \
-    --dynamic-linker=/lib/ld-linux-aarch64.so.1 -L"$lib" -L"$gcc" \
+if [[ $arch == armhf ]]; then
+    # Odin's bundled LLVM optimizer hits an llvm::Align assertion on ARM32.
+    "$root/dist/odin-sdk/odin" build "$1" -target:"$target" -microarch:cortex-a53 \
+        -build-mode:llvm-ir -use-single-module -o:minimal -reloc-mode:pic -out:"$stage"
+    clang --target="$triplet" -mcpu=cortex-a53 -mfloat-abi=hard -O2 -fPIC \
+        -Wno-override-module -c "$stage/main.ll" -o "$stage/main.o"
+else
+    "$root/dist/odin-sdk/odin" build "$1" -target:"$target" -microarch:cortex-a53 \
+        -build-mode:obj -use-single-module -o:speed -reloc-mode:pic -out:"$stage/main.o"
+fi
+lib=$sysroot/usr/lib/$triplet
+gcc=$sysroot/usr/lib/gcc/$triplet/14
+ld.lld --sysroot="$sysroot" -m "$emulation" -pie -z relro -z now \
+    --dynamic-linker="$loader" -L"$lib" -L"$gcc" \
     "$lib/Scrt1.o" "$lib/crti.o" "$gcc/crtbeginS.o" "$stage/main.o" \
     --as-needed -l:libSDL2-2.0.so.0 -l:libGLESv2.so.2 -l:libfreetype.so.6 \
     -l:libharfbuzz.so.0 -l:libcurl.so.4 -l:libsqlite3.so.0 -l:libm.so.6 \
-    -lgcc -l:libgcc_s.so.1 -l:libc.so.6 -lc_nonshared \
+    -lgcc -l:libgcc_s.so.1 -l:libc.so.6 -lc_nonshared "${loader_lib[@]}" \
     "$gcc/crtendS.o" "$lib/crtn.o" -o "$2"

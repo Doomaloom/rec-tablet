@@ -1,8 +1,8 @@
 # Bundled libraries
 
-The ARM64 executable is built from this repository. It embeds Rubik, distributed under the [SIL Open Font License](../src/shared/components/design/fonts/OFL.txt).
+The arm64 and armhf executables are built from this repository. Both embed Rubik, distributed under the [SIL Open Font License](../src/shared/components/design/fonts/OFL.txt).
 
-The runtime contains unmodified shared libraries from Debian Trixie. The [package lock](../rewrite/pi-runtime.lock) records the original package paths relative to https://deb.debian.org/debian/ and their SHA-256 digests. The archive includes individual copyright and license notices under `licenses/<package>/copyright`. Debian common license texts referenced there are in `/usr/share/common-licenses/` on Raspberry Pi OS.
+The runtime contains unmodified shared libraries from Debian Trixie. The [arm64 lock](../rewrite/pi-runtime.lock) and [armhf lock](../rewrite/pi-runtime-armhf.lock) record the original package paths relative to https://deb.debian.org/debian/ and their SHA-256 digests. The archive includes individual copyright and license notices under `licenses/<package>/copyright`. Debian common license texts referenced there are in `/usr/share/common-licenses/` on Raspberry Pi OS.
 
 The following links point to corresponding Debian source packages with upstream source, packaging patches and build instructions. To replace a library, unpack the runtime into a private directory, replace the shared object there, and use that directory in the launcher's library and driver paths.
 

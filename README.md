@@ -1,6 +1,6 @@
 # Rec Tablet
 
-Rec Tablet is an offline lesson companion for swim instructors. Its native Odin application uses a single 1024 × 600 landscape layout for the 10.1-inch touchscreen. The deployment target is a Raspberry Pi Zero 2 W running 64-bit Raspberry Pi OS Lite with SDL2 KMSDRM and OpenGL ES 2.
+Rec Tablet is an offline lesson companion for swim instructors. Its native Odin application uses a single 1024 × 600 landscape layout for the 10.1-inch touchscreen. The deployment target is a Raspberry Pi Zero 2 W running Raspberry Pi OS Lite with SDL2 KMSDRM and OpenGL ES 2.
 
 ## Run on Raspberry Pi OS Lite
 
@@ -10,7 +10,7 @@ From the repository root on the Pi's local console, run
 ./rec-tablet-pi
 ```
 
-This starts the prebuilt ARM64 app fullscreen on 64-bit Raspberry Pi OS Lite Trixie with a configured KMS display and touch controller. Keep the `pi/` directory beside the launcher. The first run verifies and unpacks the bundled libraries into the user cache. Allow about 200 MiB of free space. Subsequent launches reuse the cache. Launch requires no package installation, build tools, administrator privileges or internet access. Instructor login still requires the sharing server.
+This starts the app fullscreen on Raspberry Pi OS Lite Trixie with a configured KMS display and touch controller. The launcher selects the 32-bit (armhf) or 64-bit (arm64) build from the installed OS, including 32-bit systems with a 64-bit kernel. Both builds target the Cortex-A53 in the Pi Zero 2 W. Keep the `pi/` directory beside the launcher. The first run verifies and unpacks the bundled libraries into the user cache. Allow about 200 MiB of free space. Subsequent launches reuse the cache. Launch requires no package installation, build tools, administrator privileges or internet access. Instructor login still requires the sharing server.
 
 ## Build and run on desktop
 
@@ -32,10 +32,11 @@ The first build downloads and verifies the [pinned compiler](rewrite/toolchain.m
 | `make bench` | Optimized attendance and rendering measurements |
 | `make package` | Linux x86-64 archive under `dist/native/` |
 | `make package-arm64` | Pi archive at `dist/native/rec-tablet-linux-arm64.tar.gz` |
-| `make pi-bundle` | Refresh the checked-in Pi executable and offline runtime on the development machine |
+| `make pi-bundle` | Refresh the checked-in 64-bit Pi executable and offline runtime |
+| `make pi-bundle-armhf` | Refresh the 32-bit Pi executable and offline runtime using Clang |
 | `make odin-pi-probe` | Direct display and touch probe at `dist/odin/probe-arm64` |
 
-The [ARM64 build guide](rewrite/arm64.md) lists cross-linker and sysroot requirements. Follow the [device trial](docs/device-trial.md) to install the runtime dependencies and test the physical display, touch controller and local database. [Remote QA](docs/iphone-qa.md) runs the desktop app on an isolated X server.
+The [Pi build guide](rewrite/arm64.md) lists cross-linker and sysroot requirements. Follow the [device trial](docs/device-trial.md) to test the physical display, touch controller and local database. [Remote QA](docs/iphone-qa.md) runs the desktop app on an isolated X server.
 
 ## Instructor workflow
 

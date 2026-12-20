@@ -148,9 +148,10 @@ layout :: proc(c: ^Cache, text: string, size: int, bold, render: bool, x, y: f32
 	// Keep exact matches in a bounded neighborhood. Evict its oldest
 	// entry only after probing for a hit, so colliding labels coexist.
 	c.stamp += 1
-	run := &c.runs[hash%len(c.runs)]
+	start_slot := int(hash%len(c.runs))
+	run := &c.runs[start_slot]
 	for offset in 0..<16 {
-		slot := &c.runs[(int(hash)+offset)%len(c.runs)]
+		slot := &c.runs[(start_slot+offset)%len(c.runs)]
 		if slot.stamp == 0 { run = slot; break }
 		if slot.size == size && slot.bold == bold && slot.length == len(text) &&
 		   string(slot.text[:slot.length]) == text {

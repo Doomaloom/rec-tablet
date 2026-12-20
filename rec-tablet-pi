@@ -2,6 +2,25 @@
 set -euo pipefail
 
 bundle=$(dirname -- "$(readlink -f -- "$0")")/pi
+# A 64-bit Pi kernel can run a 32-bit Raspberry Pi OS userspace.
+if ! arch=$(dpkg --print-architecture 2>/dev/null) || [[ -z $arch ]]; then
+    machine=$(uname -m)
+    bits=$(getconf LONG_BIT 2>/dev/null || true)
+    case "$machine:$bits" in
+        aarch64:64|arm64:64) arch=arm64 ;;
+        aarch64:32|arm64:32|armv[678]l:32) arch=armhf ;;
+        *) arch="$machine (LONG_BIT=${bits:-unknown})" ;;
+    esac
+fi
+case "$arch" in
+    arm64) ;;
+    armhf) bundle+=/armhf ;;
+    *)
+        echo "Unsupported Pi architecture: $arch (expected arm64 or armhf)" >&2
+        exit 1
+        ;;
+esac
+
 cache=${XDG_CACHE_HOME:-"$HOME/.cache"}/rec-tablet
 read -r digest filename < "$bundle/runtime.sha256"
 if [[ ! $digest =~ ^[0-9a-f]{64}$ || $filename != runtime.tar.xz ]]; then

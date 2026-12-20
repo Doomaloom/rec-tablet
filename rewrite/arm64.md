@@ -1,4 +1,4 @@
-# ARM64 cross-build
+# Raspberry Pi cross-builds
 
 From the repository root on Linux x86_64, install the [pinned compiler](toolchain.md) with `scripts/odin-bootstrap`. The linker script also uses Bash, GNU coreutils, curl, GNU ar, bsdtar (libarchive) and LLVM ld.lld. Use file and GNU readelf for inspection.
 
@@ -9,11 +9,13 @@ readelf -l dist/probe-arm64 | grep interpreter
 readelf -d dist/probe-arm64 | grep NEEDED
 ```
 
-The two arguments are an Odin package directory and an output file. The script compiles a single position-independent object for Linux ARM64 Cortex-A53, then links a dynamic PIE executable. Expect AArch64 and the interpreter `/lib/ld-linux-aarch64.so.1`. Only referenced libraries appear in the dynamic section.
+The first two arguments are an Odin package directory and an output file. The optional third argument is `arm64` (default) or `armhf`. For the default build, the script compiles a single position-independent object for Linux ARM64 Cortex-A53, then links a dynamic PIE executable. Expect AArch64 and the interpreter `/lib/ld-linux-aarch64.so.1`. Only referenced libraries appear in the dynamic section.
 
 `arm64.lock` lists SHA-256 digests and archive paths from Debian Trixie's arm64 package index. Missing packages download from deb.debian.org into ignored `dist/arm64/`. The script verifies cached archives on every build, then extracts them into a temporary sysroot without executing package scripts. An offline build requires all ten cached files. If a mirror retires a package, recover the exact archive from a Debian snapshot or review and refresh the lock against a trusted Trixie index.
 
-Run on a 64-bit Raspberry Pi OS Trixie device with the matching runtime packages installed. The probe needs libsdl2-2.0-0, libgles2, libfreetype6, libharfbuzz0b, libcurl4t64, libsqlite3-0 and their dependencies. The sysroot is for linking only. ELF inspection cannot verify device graphics, input or runtime performance.
+The 32-bit build targets the Cortex-A53 in the Zero 2 W using the ARM hard-float ABI and `/lib/ld-linux-armhf.so.3`. Its build packages are pinned in [armhf.lock](armhf.lock) and cached in `dist/armhf/`. The pinned Odin LLVM optimizer hits an alignment assertion on ARM32, so the build passes Odin's LLVM IR to Clang with `-O2`. Use an ARM-capable Clang on the development host (tested with Clang 23). No compiler is needed on the Pi. The original single-core Pi Zero uses a different CPU and is unsupported.
+
+Run the example probe above on a 64-bit Raspberry Pi OS Trixie device with the matching runtime packages installed. The probe needs libsdl2-2.0-0, libgles2, libfreetype6, libharfbuzz0b, libcurl4t64, libsqlite3-0 and their dependencies. The sysroot is for linking only. ELF inspection cannot verify device graphics, input or runtime performance.
 
 ## Device check
 
@@ -29,8 +31,8 @@ On the development host, `make odin-smoke` exercises a synthetic touch and pixel
 
 ## Offline checkout
 
-`./rec-tablet-pi` starts the checked-in [ARM64 executable](../pi/rec-tablet) on a stock [Raspberry Pi OS Lite Trixie arm64 image](https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-12-18/2026-12-18-raspios-trixie-arm64-lite.info). The launcher defaults to fullscreen KMSDRM and honors an explicit SDL video driver. It verifies the compressed runtime before first use, unpacks to a private cache keyed by the archive digest, and reuses it across executable updates. Its library paths apply only to this process. App data lives separately from the disposable library cache.
+`./rec-tablet-pi` selects the [32-bit executable](../pi/armhf/rec-tablet) for [Raspberry Pi OS Lite Trixie armhf](https://downloads.raspberrypi.com/raspios_lite_armhf/images/raspios_lite_armhf-2026-12-18/2026-12-18-raspios-trixie-armhf-lite.info) or the [64-bit executable](../pi/rec-tablet) for [Raspberry Pi OS Lite Trixie arm64](https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-12-18/2026-12-18-raspios-trixie-arm64-lite.info). The launcher defaults to fullscreen KMSDRM and honors an explicit SDL video driver. It verifies the compressed runtime before first use, unpacks to a private cache keyed by the archive digest, and reuses it across executable updates. Its library paths apply only to this process. App data lives separately from the disposable library cache.
 
-On the development host, `make pi-bundle` refreshes the executable and runtime after changes. It requires the cross-build tools above, GNU tar and xz. Commit the updated files in `pi/` together. The [runtime lock](pi-runtime.lock) covers the libraries missing from the Lite image, including the Mesa GBM and VC4 drivers. Review the [source list](../pi/SOURCES.md) and package notices when updating dependencies. The launcher uses the system's glibc, DRM, udev, curl, CA certificates and SQLite. Custom minimal distributions and older releases may have a different library set.
+On the development host, `make pi-bundle pi-bundle-armhf` refreshes both executables and runtimes after changes. This requires the cross-build tools above, GNU tar and xz. Commit the updated files in `pi/` together. The [arm64 runtime lock](pi-runtime.lock) and [armhf runtime lock](pi-runtime-armhf.lock) cover the libraries missing from the Lite image, including the Mesa GBM and VC4 drivers. Review the [source list](../pi/SOURCES.md) and package notices when updating dependencies. The launcher uses the system's glibc, DRM, udev, curl, CA certificates and SQLite. Custom minimal distributions and older releases may have a different library set.
 
-The initial build was checked with QEMU Cortex-A53 against ARM64 libraries corresponding to the Lite manifest. Checks included loading GBM and VC4, enumerating SDL KMSDRM, rendering the login screen offscreen and converting a roster. Physical display, input and timing still require the [device trial](../docs/device-trial.md).
+Both builds were checked under QEMU with ARM libraries corresponding to the respective Lite manifests. Checks included loading GBM and VC4, enumerating SDL KMSDRM, rendering the login screen offscreen and converting a roster. Physical display, input and timing still require the [device trial](../docs/device-trial.md).

@@ -3,15 +3,30 @@ set -euo pipefail
 export LC_ALL=C
 umask 022
 root=$(cd "$(dirname "$0")/../.." && pwd)
-cache=$root/dist/arm64
-out=$root/pi
+usage() { echo "usage: $0 [arm64|armhf]" >&2; exit 2; }
+[[ $# -le 1 ]] || usage
+arch=${1-arm64}
+cache=$root/dist/$arch
+case $arch in
+    arm64)
+        triplet=aarch64-linux-gnu
+        out=$root/pi
+        lock=$root/rewrite/pi-runtime.lock
+        ;;
+    armhf)
+        triplet=arm-linux-gnueabihf
+        out=$root/pi/armhf
+        lock=$root/rewrite/pi-runtime-armhf.lock
+        ;;
+    *) usage ;;
+esac
 mkdir -p "$cache" "$out"
 stage=$(mktemp -d "$cache/pi-runtime.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 sysroot=$stage/sysroot
 bundle=$stage/runtime
 mkdir -p "$sysroot" "$bundle/egl"
-install -m644 "$root/rewrite/pi-runtime.lock" "$bundle/runtime.lock"
+install -m644 "$lock" "$bundle/runtime.lock"
 
 while read -r digest path; do
     file=${path##*/}
@@ -27,7 +42,7 @@ while read -r digest path; do
     install -Dm644 "$sysroot/usr/share/doc/$pkg/copyright" "$bundle/licenses/$pkg/copyright"
 done < "$bundle/runtime.lock"
 
-mv "$sysroot/usr/lib/aarch64-linux-gnu" "$bundle/lib"
+mv "$sysroot/usr/lib/$triplet" "$bundle/lib"
 install -m644 "$sysroot/usr/share/glvnd/egl_vendor.d/50_mesa.json" "$bundle/egl/"
 cd "$bundle"
 while IFS= read -r -d '' link; do

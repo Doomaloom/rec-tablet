@@ -78,3 +78,15 @@ colliding_runs_stay_warm :: proc(t: ^testing.T) {
 	}
 	testing.expect(t,c.shapes==len(labels))
 }
+
+@(test)
+high_bit_run_hash :: proc(t: ^testing.T) {
+	c := new(Cache)
+	defer free(c)
+	// "Swim" at 16 px hashes to 0xd3ef65ac, negative as a signed 32-bit int.
+	c.sizes[0] = 16
+	run := &c.runs[0xac]
+	run.stamp, run.size, run.length, run.width = 1, 16, 4, 42
+	copy(run.text[:], transmute([]u8)string("Swim"))
+	testing.expect(t, measure(c, "Swim", 16) == 42)
+}
